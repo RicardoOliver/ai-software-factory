@@ -1,146 +1,61 @@
 ﻿# 📖 Como Usar — AI Software Factory v2.0.0
 
-Guia completo para utilizar os **23 agents consolidados** (organizados em 6 tiers estratégicos com qualidade validada 100%), 6+ checklists de produção e integração com VS Code Copilot Chat.
+O catálogo tem 23 perfis. Cada perfil gera um agente personalizado e um prompt para VS Code. Consulte o [registro](AGENT_REGISTRY.md) e a [migração dos 50 nomes históricos](AGENT_MIGRATION.md).
 
----
+## Início rápido
 
-## 🚀 Início Rápido (5 minutos)
+1. Abra a raiz com `code ai-software-factory.code-workspace` e habilite o Copilot Chat em um workspace confiável.
+2. No seletor de agentes, escolha `backend`. Para o roteiro guiado, digite `/backend` no chat e preencha a tarefa.
+3. Confira as ferramentas apresentadas. O catálogo limita os perfis a leitura e busca e permite edição somente para alguns. Terminal, rede e delegação não estão na lista.
+4. Revise as mudanças e execute os testes localmente. Um prompt enviado não comprova execução de testes ou de outros perfis.
 
-### 1. Abrir o Workspace
-```bash
-code "C:\Users\Ricardo\ai-software-factory\ai-software-factory.code-workspace"
-```
+Exemplo de tarefa para o perfil backend:
 
-### 2. Abrir Copilot Chat
-- **VS Code:** `Ctrl+Shift+I` (ou `Cmd+Shift+I` no Mac)
-- Ou clique no ícone do Copilot na sidebar esquerda
+> Revise o cadastro em backend-api, sem editar arquivos. Explique como verificar que o campo role é rejeitado com 400 e que uma conta comum recebe 403 nas estatísticas administrativas. Cite as rotas e os testes existentes.
 
-### 3. Invocar um Agent
-```
-/devops — Para tarefas DevOps
-/backend — Para desenvolvimento backend
-/qa-architect — Para estratégia de testes
-```
-
----
-
-## 🧭 Executar Governança de Qualidade
-
-Guia detalhado para perfis tecnicos e leigos:
-- `tools/governance/GUIA-USO-GOVERNANCA.md`
-
-Use esta suite antes de abrir PRs estruturais (novos agents, prompts, checklists e refactors de docs).
+Para preparar a mesma solicitação localmente com Node.js, sem enviar dados ou chamar um modelo:
 
 ```bash
+node tools/governance/catalog.mjs --prepare backend "Revise o cadastro em backend-api, sem editar arquivos. Explique como verificar que o campo role é rejeitado com 400 e que uma conta comum recebe 403 nas estatísticas administrativas. Cite as rotas e os testes existentes."
+```
+
+O JSON mostra o ID resolvido, as ferramentas declaradas, as instruções e a tarefa. `05-backend-engineer` também resolve para `backend` nesse comando. No editor, use o nome canônico.
+
+## Missão local
+
+Na raiz de uma cópia confiável em Linux, com Node 20 ou 24, planeje uma auditoria de prompts. A seleção aceita nomes atuais, aliases do catálogo ou `all` para os 23 perfis. O número opcional é o limite em milissegundos por execução.
+
+```bash
+node tools/mission/cli.mjs plan backend,security-auditor 10000
+```
+
+Leia `plan.steps`, os percentuais mínimos e os limites. Copie `id` e `approval` do JSON para as variáveis abaixo. Só execute `run` se o plano corresponder ao escopo pretendido. O identificador de aprovação confirma a revisão exata do diário local. Qualquer pessoa com acesso aos arquivos pode consultá-lo.
+
+```bash
+ID='substitua-pelo-id'
+APROVACAO='substitua-pelo-approval'
+node tools/mission/cli.mjs run "$ID" "$APROVACAO"
+node tools/mission/cli.mjs status "$ID"
+```
+
+- Para cancelar antes ou durante o trabalho, use `node tools/mission/cli.mjs cancel "$ID"` em outro terminal com o mesmo ID ou Ctrl+C durante `run`. A primeira gravação terminal prevalece. Uma missão cancelada permanece encerrada.
+- Após queda do processo, consulte `status`. Em `interrupted`, revise os resultados e atualize `APROVACAO` com o novo `approval`. Repita `run` para continuar no primeiro perfil sem resultado. A tentativa interrompida continua contabilizada. Mudança do avaliador, das entradas ou do aceite exige novo plano.
+- `passed` indica que todos os mínimos lexicais foram atingidos. `rejected` aponta falhas em `results`. `timed_out`, `expired`, `exhausted` e `failed` exigem diagnóstico antes de criar outro plano. `run` retorna 0 em sucesso, 1 se a execução devolve estado sem aprovação dos critérios e 2 em erro ou recusa. `status` e `cancel` devolvem o estado mesmo quando o aceite falhou.
+- O diário fica em `.factory-missions/<id>/`, fora do Git. Preserve a pasta para retomar. Não envie segredos nem edite o diário. O executor só calcula correspondência de termos em memória. Não há inferência, execução do texto dos prompts ou envio de dados.
+
+Para repetir os testes de cancelamento e recuperação em uma cópia temporária, use `node --test tools/mission/tests.mjs`. Confira os [limites operacionais](AUTONOMY_POLICY.md).
+
+## Verificações e escopo
+
+```bash
+node tools/governance/catalog.mjs
+node --test tools/governance/tests-agent-catalog.mjs
 node tools/governance/run-governance.mjs
 ```
 
-Checks incluidos:
-- Inventario baseline
-- Frontmatter em prompts e templates de agents
-- Paridade agent -> prompt com allowlist
-- Links internos da documentacao
+A última etapa atualiza os relatórios locais. Consulte o [guia de governança](tools/governance/README.md). As configurações pertencem ao workspace. Ao trabalhar com outros projetos, confirme a descoberta dos arquivos na janela correspondente. Evite copiar toda a pasta `.github`, que também contém pipelines.
 
-Se algum check falhar, corrija e execute novamente antes de commitar.
-
----
-
-## ⚙️ Configuração de Workspace (Múltiplos Projetos)
-
-### ❓ Preciso Copiar o ai-software-factory em Cada Projeto?
-
-**Não!** 🎉 O `ai-software-factory` é um **repositório central** de agents. Você tem 3 opções:
-
-### Opção 1: Workspace Compartilhado (⭐ RECOMENDADO)
-
-Use o ai-software-factory como workspace raiz e adicione seus projetos como subpastas:
-
-```
-ai-software-factory/
-├─ agents/ (53 agents — acessíveis globalmente)
-├─ checklists/ (6 checklists — compartilhados)
-├─ USAGE.md
-├─ projeto-api/ ← Seu projeto 1
-│  ├─ src/
-│  ├─ package.json
-│  └─ .git
-├─ projeto-frontend/ ← Seu projeto 2
-│  ├─ src/
-│  └─ ...
-└─ projeto-mobile/ ← Seu projeto 3
-   ├─ src/
-   └─ ...
-```
-
-**Como usar:**
-```bash
-# 1. Abrir workspace
-code ai-software-factory.code-workspace
-
-# 2. Adicionar seus projetos
-File → Add Folder to Workspace → seu-projeto/
-
-# 3. Todos os agents funcionam globalmente ✅
-/backend /devops /qa-architect
-```
-
-**Vantagens:**
-- ✅ Um workspace com tudo
-- ✅ Agents acessíveis em qualquer projeto
-- ✅ Checklists centralizados
-- ✅ Sem duplicação de arquivos
-
----
-
-### Opção 2: Multi-Workspace (Para Projetos Independentes)
-
-Abrir múltiplos workspaces em paralelo:
-
-```bash
-# Terminal 1
-code ai-software-factory
-
-# Terminal 2 (novo)
-code meu-projeto-api/
-```
-
-**VS Code abre com duas abas/janelas:**
-- Aba 1: `ai-software-factory` ← Agents disponíveis
-- Aba 2: `meu-projeto-api` ← Seu código
-
-**Vantagens:**
-- ✅ Workflows separados
-- ✅ Agents acessíveis globalmente (Copilot Chat é global)
-- ✅ Melhor para grandes projetos
-
----
-
-### Opção 3: Copiar Configuração (Não Recomendado)
-
-Se você **realmente** quer um projeto independente:
-
-```bash
-cp -r ai-software-factory/.github novo-projeto/
-cp -r ai-software-factory/agents novo-projeto/
-cp -r ai-software-factory/checklists novo-projeto/
-```
-
-**Desvantagens:**
-- ❌ Duplicação de arquivos (+100MB)
-- ❌ Difícil de manter atualizado
-- ❌ Agents desincronizados entre projetos
-
----
-
-### 📊 Comparação das Opções
-
-| Opção | Setup | Agents | Checklists | Recomendação |
-|-------|-------|--------|-----------|--------------|
-| **1. Workspace Compartilhado** | Fácil | Globais ✅ | Compartilhados ✅ | ⭐ RECOMENDADO |
-| **2. Multi-Workspace** | Normal | Globais ✅ | Compartilhados ✅ | ✅ Bom |
-| **3. Copiar Config** | Complexo | Locais | Locais | ❌ Evitar |
-
----
+Os exemplos a seguir descrevem etapas coordenadas por uma pessoa. Para operações externas, peça um plano para revisão e preserve as aprovações necessárias.
 
 ## 🎯 Casos de Uso Principais
 
@@ -182,7 +97,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 4: Revisão de Código**
 ```
-/pr-reviewer
+/tech-lead
 
 "Revise este PR usando framework 8-dimensões:
 [Colar URL do PR]"
@@ -190,7 +105,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 5: Auditoria de Segurança**
 ```
-/devsecops-engineer
+/security-auditor
 
 "Revise segurança de:
 - Autenticação do webhook
@@ -216,7 +131,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 1: Investigação**
 ```
-/bug-investigator
+/tech-lead
 
 "Investigar por que usuários iOS não conseguem fazer login:
 - Stack trace: [colar erro]
@@ -226,7 +141,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 2: Análise de Performance**
 ```
-/monitoring
+/monitoring-engineer
 
 "Verificar métricas no período do bug:
 - Taxa de erro da API /auth/login
@@ -246,7 +161,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 4: Response em Produção**
 ```
-/incident-investigator
+/monitoring-engineer
 
 "Conduzir post-mortem usando 5 Porquês:
 - O que falhou: Login iOS
@@ -272,7 +187,7 @@ cp -r ai-software-factory/checklists novo-projeto/
 
 **Passo 2: Validar Segurança**
 ```
-/devsecops-engineer
+/security-auditor
 
 "Executar security audit completo com:
 - SAST scanning
@@ -308,7 +223,7 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 /devops
 
-"Deploy release v3.0.0:
+"Planeje a entrega de v3.0.0 sem executar o deploy:
 - Strategy: Blue-green
 - Canary: 5% → 25% → 100%
 - Monitoring: 30 minutos pós-deploy"
@@ -316,19 +231,19 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 
 ---
 
-### Caso 4: Code Review Autônomo com IA (NOVO)
+### Caso 4: Revisão de código assistida por IA
 
-**Objetivo:** Configurar pipeline de code review sem intervenção humana para PRs
+**Objetivo:** Propor uma sequência de revisão para PRs, com decisão humana
 
 ```
 /ai-agent-orchestrator
 
-"Configure um workflow LangGraph de code review autônomo:
+"Desenhe um workflow LangGraph para apoiar a revisão:
 - Analisar qualidade do código (SOLID, DRY, complexidade)
 - Security scan automático (OWASP Top 10)
-- Aprovação automática se score > 80
-- Iteração até aprovação (máx 3 rodadas)
-- Notificação no Slack com relatório final"
+- Testes independentes e aprovação por revisor humano
+- Interrupção quando faltar evidência ou após 3 rodadas
+- Rascunho de relatório para revisão antes de compartilhar"
 ```
 
 **Resultado esperado:** Código Python/TypeScript com grafo LangGraph, DataLoader, guardrails e observabilidade LangSmith.
@@ -341,12 +256,12 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 
 **Passo 1: Threat Modeling com IA**
 ```
-/devsecops-advanced
+/security-auditor
 
 "Gerar threat model STRIDE para:
 - Componente: API de transferência bancária
 - Fluxo: Cliente → HTTPS → API Gateway → Transfer Service → DB
-- Usar GPT-4o para identificar ameaças automaticamente"
+- Registrar as evidências e incertezas de cada risco identificado"
 ```
 
 **Passo 2: Design com Security by Design**
@@ -361,9 +276,9 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 
 **Passo 3: Pipeline com SBOM e Assinatura**
 ```
-/devsecops-advanced
+/security-auditor
 
-"Configurar pipeline com:
+"Recomende controles para o pipeline com:
 - SAST: Semgrep + CodeQL
 - SCA: Trivy + OSV Scanner
 - SBOM gerado com Syft
@@ -372,64 +287,14 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 
 ---
 
-## 📚 Usando os 53 Agents
+## Catálogo de especialistas
 
-### Por Domínio
-
-**Estratégia & Negócio**
-```
-/orchestrator — Coordenar múltiplos agents
-/business-analyst — User stories, BDD
-/product-owner — Backlog, priorização
-/solution-architect — Design de sistemas
-```
-
-**Desenvolvimento**
-```
-/backend — APIs REST, middleware, SOLID
-/frontend — React, TypeScript, design patterns
-/mobile — React Native, Expo
-/graphql-engineer — Schema design, Federation
-```
-
-**Qualidade & Testes**
-```
-/qa-architect — Estratégia de testes
-/sdet — Automation framework, page objects
-/playwright — E2E testing, visual regression
-/contract-testing — Pact consumer/provider
-```
-
-**DevOps & Infraestrutura**
-```
-/devops — CI/CD pipelines
-/docker — Dockerfile otimizado
-/kubernetes — Clusters, operators
-/github-actions — GitHub Actions workflows
-```
-
-**Databases**
-```
-/postgresql — Window functions, performance
-/mongodb — Document modeling, aggregation
-/redis — Caching, rate limiting, pub/sub
-/database-architect — Polyglot persistence
-```
-
-**Observabilidade**
-```
-/monitoring — Prometheus, Grafana, SLOs
-/logging-engineer — Structured logging
-/observability-engineer — MLT stack setup
-/incident-investigator — RCA, 5 Porquês
-```
-
----
+Veja os 23 comandos por domínio no [dashboard](DASHBOARD.md). O comando `/ai-agent-orchestrator` propõe uma sequência de trabalho. Cada etapa exige execução e verificação próprias.
 
 ## 📋 Usando os 6 Checklists
 
 ### Pre-Deployment Checklist
-**Quando:** 30-45 min antes de deploy  
+**Quando:** 30-45 min antes de deploy
 **Arquivo:** [checklists/pre-deployment.md](checklists/pre-deployment.md)
 
 **Exemplo:**
@@ -446,12 +311,12 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 
 ### Code Review Checklist (8 Dimensões)
-**Quando:** Toda PR antes de merge  
+**Quando:** Toda PR antes de merge
 **Arquivo:** [checklists/code-review.md](checklists/code-review.md)
 
 **Exemplo:**
 ```
-/pr-reviewer
+/tech-lead
 
 "Revisar PR usando 8-dimensões:
 [PR URL]
@@ -467,12 +332,12 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 
 ### Security Audit Checklist
-**Quando:** Antes de release crítica  
+**Quando:** Antes de release crítica
 **Arquivo:** [checklists/security-audit.md](checklists/security-audit.md)
 
 **Exemplo:**
 ```
-/devsecops-engineer
+/security-auditor
 
 "Executar security audit OWASP completo:
 - A01: Broken Access Control ✅
@@ -488,12 +353,12 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 
 ### Incident Response Playbook
-**Quando:** Produção está em falha  
+**Quando:** Produção está em falha
 **Arquivo:** [checklists/incident-response.md](checklists/incident-response.md)
 
 **Exemplo:**
 ```
-/incident-investigator
+/monitoring-engineer
 
 "Responder a incidente em produção:
 - Severity: SEV-2
@@ -503,7 +368,7 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 
 ### Performance Testing Workflow
-**Quando:** Antes de release para validar performance  
+**Quando:** Antes de release para validar performance
 **Arquivo:** [checklists/performance-testing.md](checklists/performance-testing.md)
 
 **Exemplo:**
@@ -518,7 +383,7 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ```
 
 ### Release Checklist (SemVer)
-**Quando:** Antes de liberar para produção  
+**Quando:** Antes de liberar para produção
 **Arquivo:** [checklists/release.md](checklists/release.md)
 
 **Exemplo:**
@@ -549,13 +414,13 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 3. /frontend
    └─ UI components
 
-4. /sdet + /playwright
+4. /test-automation-engineer
    └─ E2E test automation
 
-5. /code-reviewer
+5. /tech-lead
    └─ 8-dimension PR review
 
-6. /devsecops-engineer
+6. /security-auditor
    └─ Security audit
 
 7. /performance
@@ -564,12 +429,12 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 8. /release + /devops
    └─ Deploy blue-green
 
-9. /monitoring
+9. /monitoring-engineer
    └─ 30-min post-deployment
 ```
 
-**Tempo total:** 2-3 dias  
-**Agentes envolvidos:** 9  
+**Tempo total:** 2-3 dias
+**Agentes envolvidos:** 9
 **Checklists usados:** Pre-Deployment, Code Review, Security Audit, Release
 
 ---
@@ -577,27 +442,27 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ### Workflow 2: Bug Investigation & Fix
 
 ```
-1. /bug-investigator
+1. /tech-lead
    └─ Root cause analysis (5 Porquês)
 
-2. /monitoring
+2. /monitoring-engineer
    └─ Check metrics & dashboards
 
 3. /backend
    └─ Implement fix
 
-4. /sdet
+4. /test-automation-engineer
    └─ Add regression test
 
-5. /code-reviewer
+5. /tech-lead
    └─ Review hotfix
 
-6. /incident-investigator
+6. /monitoring-engineer
    └─ Post-mortem & lessons learned
 ```
 
-**Tempo total:** 2-4 horas  
-**Agentes envolvidos:** 6  
+**Tempo total:** 2-4 horas
+**Agentes envolvidos:** 6
 **Checklists usados:** Incident Response
 
 ---
@@ -605,27 +470,27 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ### Workflow 3: Microservices Architecture
 
 ```
-1. /microservices-architect
+1. /solution-architect
    └─ Design bounded contexts, sagas
 
 2. /backend (× N serviços)
    └─ Implement each service
 
-3. /contract-testing
+3. /api
    └─ Consumer-provider tests (Pact)
 
-4. /kubernetes
+4. /kubernetes-specialist
    └─ Deploy & scale services
 
-5. /monitoring + /logging-engineer
+5. /monitoring-engineer
    └─ Distributed tracing, centralized logs
 
-6. /devsecops-engineer
+6. /security-auditor
    └─ Secrets management, service mesh
 ```
 
-**Tempo total:** 3-5 dias  
-**Agentes envolvidos:** 8  
+**Tempo total:** 3-5 dias
+**Agentes envolvidos:** 8
 **Checklists usados:** Pre-Deployment, Security Audit
 
 ---
@@ -635,7 +500,7 @@ Abrir arquivo [checklists/pre-deployment.md](checklists/pre-deployment.md):
 ### Tip 1: Começar com o Orchestrator
 Para tarefas complexas, comece com o orchestrator:
 ```
-/orchestrator
+/ai-agent-orchestrator
 
 "Coordenar implementação de:
 [descrição da tarefa]
@@ -646,9 +511,9 @@ Sugerir sequência de agents para executar"
 ### Tip 2: Copiar Contexto da Stack Trace
 Quando investigar bugs, copie informações específicas:
 ```
-✅ BOM: Stack trace completa
+✅ BOM: Stack trace sem segredos ou dados pessoais
 ✅ BOM: Request ID / Correlation ID
-✅ BOM: Logs contextuais
+✅ BOM: Logs contextuais sanitizados
 ✅ BOM: Timestamp exato
 ❌ RUIM: "Não funciona"
 ```
@@ -680,81 +545,25 @@ git tag -a checklist-v1.1 -m "Checklist updates"
 |------------|-------|---------|
 | Arquitetar novo sistema | `/solution-architect` | Design C4 |
 | Implementar API | `/backend` | `/backend` |
-| Revisar código | `/pr-reviewer` | `/pr-reviewer` |
-| Investigar bug | `/bug-investigator` | `/bug-investigator` |
+| Revisar código | `/tech-lead` | `/tech-lead` |
+| Investigar bug | `/tech-lead` | `/tech-lead` |
 | Testar performance | `/performance` | `/performance` |
-| Deploy em produção | `/devops` | `/devops` |
-| Auditoria segurança | `/devsecops-engineer` | `/devsecops-engineer` |
-| Response incidente | `/incident-investigator` | `/incident-investigator` |
-| Coordenar múltiplos | `/orchestrator` | `/orchestrator` |
+| Planejar deploy | `/devops` | `/devops` |
+| Auditoria segurança | `/security-auditor` | `/security-auditor` |
+| Response incidente | `/monitoring-engineer` | `/monitoring-engineer` |
+| Coordenar múltiplos | `/ai-agent-orchestrator` | `/ai-agent-orchestrator` |
 
 ---
 
-## 📁 Estrutura de Arquivos
+## Dúvidas frequentes
 
-```
-ai-software-factory/
-├─ agents/                    # 53 agents especializados
-│  ├─ ai-agent-orchestrator.md  ← LangGraph, CrewAI, AutoGen
-│  ├─ devsecops-advanced.md     ← SBOM, Sigstore, Threat Modeling
-│  └─ platform-engineer-advanced.md ← SLOs, Chaos, IDP, FinOps
-│  ├─ backend.md
-│  ├─ frontend.md
-│  ├─ devops.md
-│  └─ ... (47 mais)
-│
-├─ .github/prompts/          # 25 VS Code prompt files
-│  ├─ backend.prompt.md
-│  ├─ devops.prompt.md
-│  └─ ... (23 mais)
-│
-├─ checklists/               # 6 production checklists
-│  ├─ pre-deployment.md      # 7 fases
-│  ├─ code-review.md         # 8 dimensões
-│  ├─ security-audit.md      # OWASP Top 10
-│  ├─ incident-response.md   # RCA & 5 Porquês
-│  ├─ performance-testing.md # Load, stress, spike, soak
-│  ├─ release.md             # SemVer & blue-green
-│  └─ README.md              # Guia dos checklists
-│
-├─ examples/
-│  └─ usage-examples.md      # 6 casos de uso completos
-│
-├─ .github/
-│  └─ copilot-instructions.md # Config com 50-agent catalog
-│
-├─ USAGE.md                  # Este arquivo
-├─ CHANGELOG.md
-└─ README.md
-```
-
----
-
-## ❓ Perguntas Frequentes
-
-**P: Como invocar um agent no Copilot Chat?**  
-R: Digite `/` na caixa de chat e selecione o agent ou digite `/nome-agent`
-
-**P: Posso usar múltiplos agents na mesma conversa?**  
-R: Sim! Comece com `/orchestrator` ou chame agents sequencialmente
-
-**P: Como atualizar os checklists para minha empresa?**  
-R: Edite os arquivos em `checklists/` e commite as mudanças
-
-**P: Onde estão os 53 agents?**  
-R: Em `agents/` (53 arquivos .md) e em `.github/prompts/` (51 prompt files). Veja o catálogo completo em [DASHBOARD.md](DASHBOARD.md).
-
-**P: Posso exportar um checklist para usar offline?**  
-R: Sim, os checklists estão em formato Markdown puro - abra em qualquer editor
-
-**P: Como escalar para usar com a equipe?**  
-R: Compartilhe o workspace no Git, configure um `.code-workspace` compartilhado
-
----
+- O agente não aparece? Confirme o workspace, a versão do editor, o suporte a agentes personalizados e a ativação do Copilot Chat. Execute o validador local.
+- Precisa adaptar um perfil? Altere `agents/<id>.md` e siga [CONTRIBUTING.md](CONTRIBUTING.md).
+- Os checklists funcionam offline? Os documentos Markdown podem ser lidos localmente. A execução de ações requer as ferramentas e autorizações correspondentes.
 
 ## 🎓 Recursos Adicionais
 
-- [Catálogo Completo dos 53 Agents](DASHBOARD.md)
+- [Catálogo de 23 perfis](DASHBOARD.md)
 - [Guia do Orchestrator](.github/copilot-instructions.md)
 - [Exemplos de Uso Completos](examples/usage-examples.md)
 - [Guia dos Checklists](checklists/README.md)
@@ -768,16 +577,3 @@ R: Compartilhe o workspace no Git, configure um `.code-workspace` compartilhado
 1. Verifique se o agent existe em `agents/`
 2. Confirme que o VS Code está aberto no workspace correto
 3. Copilot Chat pode estar desconectado - reconecte
-
-**Precisa customizar?**
-1. Edite o arquivo `.md` correspondente
-2. Use `Ctrl+F` para encontrar seções
-3. Commit e push as mudanças
-
----
-
-**Última atualização:** 2026-07-23  
-**Versão:** 1.0  
-**Agentes:** 50 | **Checklists:** 6 | **Total de linhas:** ~19,000
-
-🚀 **Você está pronto para usar o AI Software Factory!**

@@ -52,154 +52,22 @@ Você NÃO pode:
 - ❌ Remover responsabilidades sem validação
 - ❌ Alterar a estructura de 6 tiers
 
-### Passo 3: Editar o Agent
+### Passo 3 • Editar e gerar
 
-Edite `agents/seu-agent.md` mantendo a estrutura existente:
-
-```markdown
-# 🎯 Nome do Agent
-
-## Identidade
-Quem é este agent? Qual expertise ele representa?
-- Especialista em: [área]
-- Experiência: [nível]
-- Certificações/Skills: [lista]
-
-## Objetivo Principal
-O que este agent resolve?
-
-## Responsabilidades
-1. Atividade 1
-2. Atividade 2
-3. Atividade 3
-...
-
-## Entradas Esperadas
-- Input 1 — descrição
-- Input 2 — descrição
-
-## Processo de Raciocínio
-Como o agent aborda os problemas?
-
-1. **Fase 1** — Descrição
-2. **Fase 2** — Descrição
-3. **Fase 3** — Descrição
-
-## Critérios de Qualidade
-Como validar saída?
-
-- [ ] Critério 1
-- [ ] Critério 2
-- [ ] Critério 3
-
-## Exemplos Práticos
-### Exemplo 1: [Descrição]
-```
-[Prompt de entrada]
-```
-
-**Resposta esperada:**
-[Resposta modelo]
-
-### Exemplo 2: [Descrição]
-[Idem]
-
-## Tecnologias & Ferramentas
-- Ferramenta 1
-- Ferramenta 2
-- Framework 1
-
-## Padrões & Metodologias
-- Padrão 1
-- Padrão 2
-- Padrão 3
-
-## Ver Também
-- Agent relacionado 1
-- Agent relacionado 2
-- Checklist relacionado 1
-```
-
-### Passo 3: Criar o Arquivo Prompt para VS Code
-
-Crie `.github/prompts/seu-agent.prompt.md`:
-
-```markdown
----
-mode: agent
-description: "Breve descrição do que o agent faz"
-tools: [semantic_search, read_file]
-agents: []
----
-
-Você é o especialista [Nome do Agent]. Seu objetivo é [objetivo principal].
-
-Utilize o arquivo `agents/seu-agent.md` como referência de expertise.
-
-Quando receber uma solicitação:
-1. Identifique a categoria do problema
-2. Aplique a metodologia apropriada
-3. Valide contra os critérios de qualidade
-
-Mantenha sempre o contexto do projeto em mente.
-```
-
-### Passo 4: Atualizar copilot-instructions.md
-
-Adicione o novo agent à tabela em `.github/copilot-instructions.md`:
-
-```markdown
-| Agent | Prompt | Responsabilidade |
-|-------|--------|------------------|
-| seu-agent | `/seu-agent` | Descrição breve |
-```
-
-### Passo 5: Testar
-
-1. Abra `ai-software-factory.code-workspace`
-2. Abra Copilot Chat (`Ctrl+Shift+I`)
-3. Digite `/seu-agent` → deve aparecer o novo agent
-4. Teste com um prompt de exemplo
-
-### Passo 6: Enviar PR
+Edite `agents/<id>.md`. Preserve as seções Contrato de uso, Roteiro do prompt, Identidade, Objetivo e Responsabilidades. O contrato inclui Entrada, Entrega, Aceite e Limite. Cite referências existentes. A identidade e o roteiro devem usar o mesmo nome em negrito.
 
 ```bash
-git checkout -b add/novo-agent
-git add agents/seu-agent.md
-git add .github/prompts/seu-agent.prompt.md
-git add .github/copilot-instructions.md
-git commit -m "Add [Agent Name] agent for [domain]"
-git push origin add/novo-agent
+node tools/governance/catalog.mjs --write
+node tools/governance/catalog.mjs
+node --test tools/governance/tests-agent-catalog.mjs
+node tools/governance/run-governance.mjs
 ```
 
-**Descrição do PR:**
-```
-## Novo Agent: [Nome]
+Revise o diff de `.github/agents/`, `.github/prompts/` e `AGENT_MIGRATION.md` junto com a fonte. O gerador substitui os artefatos conhecidos e recusa arquivos ativos sem perfil. Não edite as cópias geradas à mão. A autorização de ferramentas é independente do texto do perfil e requer revisão específica.
 
-### Descrição
-Breve descrição do agent.
+### Passo 4 • Apresentar evidências
 
-### Domínio
-[Estratégia | Desenvolvimento | Qualidade | Infraestrutura | Dados | IA/Observabilidade | Especialista]
-
-### Responsabilidades
-- [ ] Responsabilidade 1
-- [ ] Responsabilidade 2
-- [ ] Responsabilidade 3
-
-### Tecnologias
-- Tecnologia 1
-- Tecnologia 2
-
-### Checklist
-- [x] Arquivo agent criado
-- [x] Arquivo prompt criado
-- [x] copilot-instructions.md atualizado
-- [x] Testado no VS Code
-- [x] Exemplos práticos inclusos
-```
-
----
+Documente o problema, a tarefa reproduzida, o aceite e os testes executados. Diferencie prévia local de sessão real no Copilot. Se houver mudança aprovada do catálogo, revise o inventário, os testes lexicais, os destinos históricos e a documentação. Não reduza critérios para fazer a verificação passar.
 
 ## ✅ Como Criar um Novo Checklist
 
@@ -404,13 +272,14 @@ Para melhorar USAGE.md, README.md ou guias:
 ## ✨ Convenções
 
 ### Nomes de Agents
-- Use snake_case: `backend`, `bug_investigator`
+- Use kebab-case: `backend`, `tech-lead`
 - Descritivo e único
 - Máximo 30 caracteres
 
 ### Estrutura de Arquivo
 ```
 agents/nome-agent.md
+.github/agents/nome-agent.agent.md
 .github/prompts/nome-agent.prompt.md
 ```
 

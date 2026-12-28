@@ -5,6 +5,11 @@ import { repoRoot, walkFiles, toPosixRelative } from "./common.mjs";
 const DOC_SCOPES = [
   path.join(repoRoot, "README.md"),
   path.join(repoRoot, "USAGE.md"),
+  path.join(repoRoot, "AGENT_REGISTRY.md"),
+  path.join(repoRoot, "AGENT_MIGRATION.md"),
+  path.join(repoRoot, ".github", "copilot-instructions.md"),
+  path.join(repoRoot, ".github", "agents"),
+  path.join(repoRoot, ".github", "prompts"),
   path.join(repoRoot, "DASHBOARD.md"),
   path.join(repoRoot, "CONTRIBUTING.md"),
   path.join(repoRoot, "knowledge"),

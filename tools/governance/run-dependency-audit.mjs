@@ -1,16 +1,12 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { repoRoot, readJson } from "./common.mjs";
-
-const SEVERITY_ORDER = ["info", "low", "moderate", "high", "critical"];
-const LOCKFILE_BY_MANAGER = {
-  npm: "package-lock.json",
-  pnpm: "pnpm-lock.yaml",
-  yarn: "yarn.lock",
-};
+import { managers, runAuditCommand, severities } from "./audit-contract.mjs";
 
 function resolveBranch() {
+  if (process.env.GITHUB_BASE_REF) return process.env.GITHUB_BASE_REF;
+
   if (process.env.GITHUB_HEAD_REF) {
     return process.env.GITHUB_HEAD_REF;
   }
@@ -39,298 +35,58 @@ function resolveThreshold(cfg, branch, domainCfg) {
   return cfg.branches?.[branch] || cfg.default || "critical";
 }
 
-function parseAudit(stdout) {
-  const parsed = parseJsonAuditOutput(stdout);
-  const vulns = extractVulnerabilityCounts(parsed);
-
-  return {
-    info: Number(vulns.info || 0),
-    low: Number(vulns.low || 0),
-    moderate: Number(vulns.moderate || 0),
-    high: Number(vulns.high || 0),
-    critical: Number(vulns.critical || 0),
-    total: Number(vulns.total || 0),
-  };
-}
-
-function parseJsonAuditOutput(stdout) {
-  const text = String(stdout || "").trim();
-  if (!text) {
-    return {};
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const parsedLines = [];
-    for (const line of lines) {
-      try {
-        parsedLines.push(JSON.parse(line));
-      } catch {
-        // Some package managers print non-JSON lines even with --json.
-      }
-    }
-
-    if (parsedLines.length > 0) {
-      return parsedLines[parsedLines.length - 1];
-    }
-
-    return {};
-  }
-}
-
 function emptyVulnerabilities() {
-  return {
-    info: 0,
-    low: 0,
-    moderate: 0,
-    high: 0,
-    critical: 0,
-    total: 0,
+  return { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 };
+}
+
+function runAuditForDomain(branch, cfg, domain, config, execute) {
+  const packageManager = config.packageManager ?? "npm";
+  const kind = config.kind ?? "service";
+  const threshold = resolveThreshold(cfg, branch, config);
+  const base = {
+    domain, path: config.path, kind, packageManager, threshold,
+    auditExitCode: null, skipped: false, vulnerabilities: null, executionError: null,
+    failedByExecution: false, failedByPolicy: false,
   };
-}
-
-function normalizeSeverity(value) {
-  const key = String(value || "").toLowerCase();
-  return SEVERITY_ORDER.includes(key) ? key : null;
-}
-
-function finalizeCounts(counts) {
-  const total = SEVERITY_ORDER.reduce((sum, key) => sum + Number(counts[key] || 0), 0);
-  return { ...counts, total };
-}
-
-function extractVulnerabilityCounts(parsed) {
-  if (!parsed || typeof parsed !== "object") {
-    return emptyVulnerabilities();
-  }
-
-  if (parsed.metadata?.vulnerabilities && typeof parsed.metadata.vulnerabilities === "object") {
-    const meta = parsed.metadata.vulnerabilities;
-    return finalizeCounts({
-      info: Number(meta.info || 0),
-      low: Number(meta.low || 0),
-      moderate: Number(meta.moderate || 0),
-      high: Number(meta.high || 0),
-      critical: Number(meta.critical || 0),
-    });
-  }
-
-  if (parsed.vulnerabilities && typeof parsed.vulnerabilities === "object") {
-    const counts = emptyVulnerabilities();
-    const values = Object.values(parsed.vulnerabilities);
-
-    if (values.every((value) => typeof value === "number")) {
-      for (const key of SEVERITY_ORDER) {
-        counts[key] = Number(parsed.vulnerabilities[key] || 0);
-      }
-      return finalizeCounts(counts);
-    }
-
-    for (const vuln of values) {
-      const sev = normalizeSeverity(vuln?.severity);
-      if (sev) {
-        counts[sev] += 1;
-      }
-    }
-    return finalizeCounts(counts);
-  }
-
-  if (parsed.advisories && typeof parsed.advisories === "object") {
-    const counts = emptyVulnerabilities();
-    for (const advisory of Object.values(parsed.advisories)) {
-      const sev = normalizeSeverity(advisory?.severity);
-      if (sev) {
-        counts[sev] += 1;
-      }
-    }
-    return finalizeCounts(counts);
-  }
-
-  return emptyVulnerabilities();
-}
-
-function resolveCommand(packageManager) {
-  return packageManager;
-}
-
-function getAuditCommands(packageManager) {
-  if (packageManager === "npm") {
-    return [["audit", "--omit=dev", "--package-lock-only", "--json"]];
-  }
-
-  if (packageManager === "pnpm") {
-    return [["audit", "--prod", "--json"]];
-  }
-
-  if (packageManager === "yarn") {
-    return [
-      ["npm", "audit", "--recursive", "--json"],
-      ["audit", "--groups", "dependencies", "--json"],
-    ];
-  }
-
-  return [];
-}
-
-function toShellCommand(command, args) {
-  const escapedArgs = args.map((arg) => {
-    const value = String(arg).replace(/"/g, '\\"');
-    return `"${value}"`;
+  const fail = (executionError) => ({
+    ...base, failedByExecution: true, failedByPolicy: true, executionError,
   });
 
-  return [command, ...escapedArgs].join(" ");
+  if (!["service", "fixture"].includes(kind)) return fail("Invalid domain kind");
+  if (!severities.includes(threshold)) return fail("Invalid severity threshold");
+  const manager = managers.get(packageManager);
+  if (!manager) return fail("Unsupported package manager");
+
+  const cwd = path.join(repoRoot, config.path);
+  if (!fs.existsSync(path.join(cwd, manager.lock))) {
+    if (config.optional === true) {
+      return { ...base, skipped: true, skipReason: `optional domain without ${manager.lock}` };
+    }
+    return fail(`ENOLOCK: missing ${manager.lock}`);
+  }
+
+  const execution = execute(packageManager, cwd);
+  const failedByExecution = Boolean(execution.executionError);
+  const failedByPolicy = failedByExecution || severities
+    .slice(severities.indexOf(threshold))
+    .some((severity) => execution.vulnerabilities[severity] > 0);
+
+  return { ...base, ...execution, failedByExecution, failedByPolicy };
 }
 
-function runAuditCommand(packageManager, domainPath) {
-  const command = resolveCommand(packageManager);
-  const candidates = getAuditCommands(packageManager);
-
-  if (candidates.length === 0) {
-    return {
-      status: 0,
-      stdout: "{}",
-      stderr: "",
-      command,
-      args: [],
-      error: null,
-    };
+function summarizeScope(domains) {
+  const completed = domains.filter((item) => !item.skipped && !item.failedByExecution);
+  const executionErrors = domains.filter((item) => item.failedByExecution).length;
+  const totals = emptyVulnerabilities();
+  for (const item of completed) {
+    for (const key of Object.keys(totals)) totals[key] += item.vulnerabilities[key];
   }
-
-  let lastResult = null;
-  for (const args of candidates) {
-    const result =
-      process.platform === "win32"
-        ? spawnSync(toShellCommand(command, args), {
-            cwd: domainPath,
-            encoding: "utf8",
-            shell: true,
-          })
-        : spawnSync(command, args, {
-            cwd: domainPath,
-            encoding: "utf8",
-          });
-
-    const stdout = result.stdout || "";
-    const stderr = result.stderr || "";
-    const parsed = parseJsonAuditOutput(stdout);
-    const hasStructuredPayload = Object.keys(parsed).length > 0;
-
-    lastResult = {
-      status: result.status ?? 1,
-      stdout,
-      stderr,
-      command,
-      args,
-      error: result.error || null,
-    };
-
-    if (result.error) {
-      continue;
-    }
-
-    if (hasStructuredPayload) {
-      return lastResult;
-    }
-
-    if ((result.status ?? 1) === 0) {
-      return lastResult;
-    }
-  }
-
-  return (
-    lastResult || {
-      status: 1,
-      stdout: "{}",
-      stderr: "no audit command executed",
-      command,
-      args: [],
-      error: null,
-    }
-  );
-}
-
-function shouldFail(vulnCount, threshold) {
-  const minIdx = SEVERITY_ORDER.indexOf(threshold);
-  if (minIdx < 0) {
-    return false;
-  }
-
-  for (let i = minIdx; i < SEVERITY_ORDER.length; i += 1) {
-    const key = SEVERITY_ORDER[i];
-    if ((vulnCount[key] || 0) > 0) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function runAuditForDomain(branch, cfg, domainName, domainCfg) {
-  const domainPath = path.join(repoRoot, domainCfg.path);
-  const threshold = resolveThreshold(cfg, branch, domainCfg);
-  const packageManager = domainCfg.packageManager || "npm";
-  const lockFileName = LOCKFILE_BY_MANAGER[packageManager] || null;
-  const lockPath = lockFileName ? path.join(domainPath, lockFileName) : null;
-
-  if (!lockFileName) {
-    return {
-      domain: domainName,
-      path: domainCfg.path,
-      packageManager,
-      threshold,
-      auditExitCode: 0,
-      vulnerabilities: emptyVulnerabilities(),
-      failedByPolicy: false,
-      failedByExecution: false,
-      skipped: true,
-      skipReason: `unsupported package manager: ${packageManager}`,
-      stderr: "",
-      executionError: null,
-    };
-  }
-
-  if (lockPath && !fs.existsSync(lockPath) && domainCfg.optional) {
-    return {
-      domain: domainName,
-      path: domainCfg.path,
-      packageManager,
-      threshold,
-      auditExitCode: 0,
-      vulnerabilities: emptyVulnerabilities(),
-      failedByPolicy: false,
-      failedByExecution: false,
-      skipped: true,
-      skipReason: `optional domain without ${lockFileName}`,
-      stderr: "",
-      executionError: null,
-    };
-  }
-
-  const execution = runAuditCommand(packageManager, domainPath);
-  const stdout = execution.stdout || "{}";
-  const stderr = execution.stderr || "";
-  const vulnerabilities = parseAudit(stdout);
-  const executionError = execution.error ? String(execution.error.message || execution.error) : null;
-  const failedByExecution = Boolean(executionError);
-  const failedByPolicy = shouldFail(vulnerabilities, threshold);
-
   return {
-    domain: domainName,
-    path: domainCfg.path,
-    packageManager,
-    threshold,
-    auditExitCode: execution.status ?? 1,
-    npmExitCode: packageManager === "npm" ? execution.status ?? 1 : null,
-    auditCommand: execution.command,
-    auditArgs: execution.args,
-    vulnerabilities,
-    failedByPolicy: failedByPolicy || failedByExecution,
-    failedByExecution,
-    skipped: false,
-    stderr: stderr.trim(),
-    executionError,
+    completed: completed.length,
+    skipped: domains.filter((item) => item.skipped).length,
+    executionErrors,
+    failedByPolicy: domains.some((item) => item.failedByPolicy),
+    vulnerabilities: executionErrors || !completed.length ? null : totals,
   };
 }
 
@@ -376,6 +132,9 @@ function summarizePackageManagers(domainReports) {
     }
   }
 
+  for (const item of summaryMap.values()) {
+    if (item.executionErrors || (!item.passed && !item.failed)) item.vulnerabilities = null;
+  }
   return [...summaryMap.values()].sort((a, b) => a.packageManager.localeCompare(b.packageManager));
 }
 
@@ -433,15 +192,7 @@ function parseManagerFloatThresholdMap(raw) {
 
 function readBranchGatePolicy() {
   const policyPath = path.join(repoRoot, "tools", "governance", "config", "package-manager-gates.json");
-  if (!fs.existsSync(policyPath)) {
-    return {};
-  }
-
-  try {
-    return readJson(policyPath);
-  } catch {
-    return {};
-  }
+  return readJson(policyPath);
 }
 
 function mergeNumberMaps(baseMap, overrideMap) {
@@ -563,7 +314,7 @@ function evaluateGatePromotion(branch, gateInputs, status) {
   const historyEntries = readHistoryEntries(historyPath);
   const historicalConsecutiveObservePasses = calcConsecutiveObservePasses(historyEntries, branch);
   const currentObservePass =
-    !status.failedByExecution && !status.failedByManagerGates && !status.failedByTrendGates;
+    !status.failedByPolicy && !status.failedByExecution && !status.failedByManagerGates && !status.failedByTrendGates;
   const projectedConsecutiveObservePasses = currentObservePass
     ? historicalConsecutiveObservePasses + 1
     : 0;
@@ -590,7 +341,7 @@ function resolvePackageManagerGateInputs(branch) {
   const policy = readBranchGatePolicy();
   const defaults = policy.default || {};
   const branchPolicy = policy.branches?.[branch] || {};
-  const envGateMode = process.env.GOVERNANCE_PM_GATE_MODE;
+  const envGateMode = process.env.GOVERNANCE_PM_GATE_MODE?.trim() || undefined;
   const gateMode = normalizeGateMode(envGateMode ?? branchPolicy.gateMode ?? defaults.gateMode ?? "enforce");
   const envPromoteAfter = parsePositiveInteger(process.env.GOVERNANCE_PM_PROMOTE_AFTER_RUNS);
   const branchPromoteAfter = parsePositiveInteger(branchPolicy.promoteAfterConsecutivePasses);
@@ -765,8 +516,11 @@ function evaluatePackageManagerGates(packageManagerSummary, gateInputs) {
   const maxExecErrorsByManager = gateInputs.maxExecErrorsByManager || {};
   const failures = [];
 
-  for (const item of packageManagerSummary) {
-    const executed = item.passed + item.failed;
+  const byManager = indexManagers(packageManagerSummary);
+  const required = new Set([...byManager.keys(), ...Object.keys(minExecutedByManager)]);
+  for (const packageManager of required) {
+    const item = byManager.get(packageManager) ?? { packageManager, passed: 0, failed: 0, executionErrors: 0 };
+    const executed = item.passed + item.failed - item.executionErrors;
     const minExecuted = minExecutedByManager[item.packageManager];
     if (Number.isFinite(minExecuted) && executed < minExecuted) {
       failures.push({
@@ -801,7 +555,7 @@ function evaluatePackageManagerGates(packageManagerSummary, gateInputs) {
   };
 }
 
-function main() {
+export function runDependencyAudit(execute, reportPath) {
   const branch = resolveBranch();
   const cfg = resolveConfig();
   const domains = Object.entries(cfg.domains || {});
@@ -811,26 +565,15 @@ function main() {
   }
 
   const domainReports = domains.map(([domainName, domainCfg]) =>
-    runAuditForDomain(branch, cfg, domainName, domainCfg),
+    runAuditForDomain(branch, cfg, domainName, domainCfg, execute),
   );
 
-  const aggregate = {
-    info: 0,
-    low: 0,
-    moderate: 0,
-    high: 0,
-    critical: 0,
-    total: 0,
-  };
-
-  for (const report of domainReports) {
-    for (const key of Object.keys(aggregate)) {
-      aggregate[key] += Number(report.vulnerabilities[key] || 0);
-    }
-  }
-
-  const failedByExecution = domainReports.some((report) => report.failedByExecution);
-  const failedByPolicy = domainReports.some((report) => report.failedByPolicy);
+  const services = summarizeScope(domainReports.filter((item) => item.kind === "service"));
+  const fixtures = summarizeScope(domainReports.filter((item) => item.kind === "fixture"));
+  // A fixture can exercise a tool, but can never substitute for a service report.
+  const missingService = services.completed === 0;
+  const failedByExecution = missingService || domainReports.some((item) => item.failedByExecution);
+  const failedByPolicy = missingService || domainReports.some((item) => item.failedByPolicy);
   const packageManagerSummary = summarizePackageManagers(domainReports);
   const packageManagerGateInputs = resolvePackageManagerGateInputs(branch);
   const packageManagerGateMode = packageManagerGateInputs.gateMode || "enforce";
@@ -845,6 +588,7 @@ function main() {
   const failedByTrendGates = packageManagerTrendGates.failed;
   const failedByTrendGatesEnforced = gatesEnforced && failedByTrendGates;
   const gatePromotion = evaluateGatePromotion(branch, packageManagerGateInputs, {
+    failedByPolicy,
     failedByExecution,
     failedByManagerGates,
     failedByTrendGates,
@@ -854,7 +598,9 @@ function main() {
     generatedAt: new Date().toISOString(),
     branch,
     defaultThreshold: cfg.branches?.[branch] || cfg.default || "critical",
-    vulnerabilities: aggregate,
+    vulnerabilities: services.vulnerabilities,
+    services,
+    fixtures,
     domains: domainReports,
     packageManagers: packageManagerSummary,
     packageManagerGateInputs,
@@ -871,7 +617,6 @@ function main() {
     failedByTrendGatesEnforced,
   };
 
-  const reportPath = resolveReportPath();
   const reportDir = path.dirname(reportPath);
   if (!fs.existsSync(reportDir)) {
     fs.mkdirSync(reportDir, { recursive: true });
@@ -882,31 +627,34 @@ function main() {
   console.log("------------------------");
   console.log(`Branch: ${branch}`);
   console.log(`Default threshold: ${report.defaultThreshold}`);
-  console.log(
-    `Aggregate vulnerabilities: info=${aggregate.info}, low=${aggregate.low}, moderate=${aggregate.moderate}, high=${aggregate.high}, critical=${aggregate.critical}, total=${aggregate.total}`,
-  );
+  for (const [scope, summary] of Object.entries({ services, fixtures })) {
+    console.log(
+      `${scope}: completed=${summary.completed}, skipped=${summary.skipped}, errors=${summary.executionErrors}, total=${summary.vulnerabilities?.total ?? "unknown"}`,
+    );
+  }
+  if (missingService) console.log("No service audit completed.");
   for (const domainReport of domainReports) {
     if (domainReport.skipped) {
       console.log(
-        `Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): skipped (${domainReport.skipReason})`,
+        `[${domainReport.kind}] Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): skipped (${domainReport.skipReason})`,
       );
       continue;
     }
     if (domainReport.failedByExecution) {
       console.log(
-        `Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): execution error (${domainReport.executionError || "unknown error"})`,
+        `[${domainReport.kind}] Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): execution error (${domainReport.executionError || "unknown error"})`,
       );
       continue;
     }
     console.log(
-      `Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): threshold=${domainReport.threshold}, policy=${domainReport.failedByPolicy ? "FAIL" : "PASS"}, total=${domainReport.vulnerabilities.total}`,
+      `[${domainReport.kind}] Domain ${domainReport.domain} (${domainReport.path}, ${domainReport.packageManager}): threshold=${domainReport.threshold}, policy=${domainReport.failedByPolicy ? "FAIL" : "PASS"}, total=${domainReport.vulnerabilities.total}`,
     );
   }
   if (packageManagerSummary.length > 0) {
     console.log("Package manager summary:");
     for (const item of packageManagerSummary) {
       console.log(
-        `- ${item.packageManager}: domains=${item.domains}, passed=${item.passed}, failed=${item.failed}, skipped=${item.skipped}, execErrors=${item.executionErrors}, total=${item.vulnerabilities.total}`,
+        `- ${item.packageManager}: domains=${item.domains}, passed=${item.passed}, failed=${item.failed}, skipped=${item.skipped}, execErrors=${item.executionErrors}, total=${item.vulnerabilities?.total ?? "unknown"}`,
       );
     }
   }
@@ -931,16 +679,16 @@ function main() {
     `Gate enforcement mode: ${packageManagerGateMode} (${gatesEnforced ? "blocking" : "warning-only"})`,
   );
   console.log(
-    `Policy status: ${failedByPolicy || failedByManagerGatesEnforced || failedByTrendGatesEnforced ? "FAIL" : "PASS"}`,
+    `Policy status: ${report.failedByPolicy ? "FAIL" : "PASS"}`,
   );
   if (failedByExecution) {
     console.log("Execution status: FAIL");
   }
   console.log(`Report: ${reportPath}`);
 
-  if (failedByPolicy || failedByManagerGatesEnforced || failedByTrendGatesEnforced) {
-    process.exit(1);
-  }
+  return report.failedByPolicy ? 1 : 0;
 }
 
-main();
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = runDependencyAudit(runAuditCommand, resolveReportPath());
+}

@@ -121,14 +121,14 @@ function main() {
     .join("\n");
 
   const dependencyLine = dependency
-    ? `- default-threshold=${dependency.defaultThreshold}, policy=${dependency.failedByPolicy ? "FAIL" : "PASS"}, total=${dependency.vulnerabilities?.total ?? 0}, high=${dependency.vulnerabilities?.high ?? 0}, critical=${dependency.vulnerabilities?.critical ?? 0}`
+    ? `- default-threshold=${dependency.defaultThreshold}, policy=${dependency.failedByPolicy ? "FAIL" : "PASS"}, service total=${dependency.vulnerabilities?.total ?? "unknown"}, high=${dependency.vulnerabilities?.high ?? "unknown"}, critical=${dependency.vulnerabilities?.critical ?? "unknown"}`
     : "- not executed in this run";
 
   const dependencyDomainLines = dependency?.domains?.length
     ? dependency.domains
         .map(
           (item) =>
-            `  - ${item.domain}: threshold=${item.threshold}, policy=${item.failedByPolicy ? "FAIL" : "PASS"}, total=${item.vulnerabilities?.total ?? 0}`,
+            `  - [${item.kind ?? "unclassified"}] ${item.domain}: threshold=${item.threshold}, policy=${item.skipped ? "SKIP" : item.failedByExecution ? "ERROR" : item.failedByPolicy ? "FAIL" : "PASS"}, total=${item.vulnerabilities?.total ?? "unknown"}`,
         )
         .join("\n")
     : "  - domains not available";
@@ -137,7 +137,7 @@ function main() {
     ? dependency.packageManagers
         .map(
           (item) =>
-            `  - ${item.packageManager}: score=${managerReliabilityScore(item)}%, domains=${item.domains}, passed=${item.passed}, failed=${item.failed}, skipped=${item.skipped}, execErrors=${item.executionErrors}, total=${item.vulnerabilities?.total ?? 0}`,
+            `  - ${item.packageManager}: score=${managerReliabilityScore(item)}%, domains=${item.domains}, passed=${item.passed}, failed=${item.failed}, skipped=${item.skipped}, execErrors=${item.executionErrors}, total=${item.vulnerabilities?.total ?? "unknown"}`,
         )
         .join("\n")
     : "  - package manager summary not available";
@@ -333,7 +333,7 @@ function main() {
     dependencyLine,
     "- Domains:",
     dependencyDomainLines,
-    "- Package managers:",
+    "- Package managers (services and fixtures):",
     dependencyManagerLines,
     "- Package manager gates:",
     managerGateLine,

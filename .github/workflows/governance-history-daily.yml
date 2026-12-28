@@ -20,8 +20,17 @@ jobs:
       - name: Setup package managers for multi-domain audit
         run: npm install -g pnpm@10.10.0 yarn@1.22.19
 
-      - name: Run governance checks
+      - name: Test agent catalog and migration
+        run: node --test tools/governance/tests-agent-catalog.mjs
+
+      - name: Test local mission controls
+        run: node --test tools/mission/tests.mjs
+
+      - name: Run governance checks and all prompt evaluations
         run: node tools/governance/run-governance.mjs
+
+      - name: Validate audit contracts offline
+        run: node --test tools/governance/tests-audit-contract.mjs
 
       - name: Run dependency audit baseline
         env:

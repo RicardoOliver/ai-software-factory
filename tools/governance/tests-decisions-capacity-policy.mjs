@@ -34,6 +34,8 @@ function writeCriticalSummary() {
 function runCheck(branch, envOverrides = {}) {
   const env = {
     ...process.env,
+    GITHUB_BASE_REF: "",
+    GITHUB_HEAD_REF: "",
     GITHUB_REF_NAME: branch,
     GOVERNANCE_DECISIONS_CAPACITY_SUMMARY_PATH: tempSummaryPath,
     ...envOverrides,

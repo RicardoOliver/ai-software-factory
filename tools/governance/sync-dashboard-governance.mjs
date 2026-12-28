@@ -60,13 +60,19 @@ function buildBlock() {
     "governance-history-summary.json",
   );
 
+  const scopeLine = (scope) => scope
+    ? `completed=${scope.completed}, skipped=${scope.skipped}, errors=${scope.executionErrors}, findings=${scope.vulnerabilities?.total ?? "unknown"}`
+    : "not available";
+  let servicesLine = "not available";
+  let fixturesLine = "not available";
   let dependencyLine = "not available";
   let packageManagerLine = "not available";
   if (fs.existsSync(dependencyPath)) {
     const dep = JSON.parse(fs.readFileSync(dependencyPath, "utf8"));
     const threshold = dep.defaultThreshold || dep.threshold || "not-set";
-    const domainCount = Array.isArray(dep.domains) ? dep.domains.length : 0;
-    dependencyLine = `threshold=${threshold}, policy=${dep.failedByPolicy ? "FAIL" : "PASS"}, high=${dep.vulnerabilities?.high ?? 0}, critical=${dep.vulnerabilities?.critical ?? 0}, domains=${domainCount}`;
+    servicesLine = scopeLine(dep.services);
+    fixturesLine = scopeLine(dep.fixtures);
+    dependencyLine = `threshold=${threshold}, policy=${dep.failedByPolicy ? "FAIL" : "PASS"}`;
 
     if (Array.isArray(dep.packageManagers) && dep.packageManagers.length > 0) {
       packageManagerLine = dep.packageManagers
@@ -74,7 +80,7 @@ function buildBlock() {
           (item) =>
             `${item.packageManager}:pass=${item.passed},fail=${item.failed},skip=${item.skipped},execErr=${item.executionErrors}`,
         )
-        .join(" | ");
+        .join(" · ");
     }
   }
 
@@ -87,7 +93,7 @@ function buildBlock() {
     if (Array.isArray(hist.packageManagers?.last7) && hist.packageManagers.last7.length > 0) {
       managerTrend7dLine = hist.packageManagers.last7
         .map((item) => `${item.packageManager}:${item.reliabilityScore}%`)
-        .join(" | ");
+        .join(" · ");
     }
   }
 
@@ -104,7 +110,9 @@ function buildBlock() {
     `| Checklists (md/yaml) | ${inv.checklistsMarkdown}/${inv.checklistsYaml} |`,
     `| Parity coverage | ${parity.covered}/${parity.total} (${parity.percent}%) |`,
     `| Dependency policy | ${dependencyLine} |`,
-    `| Dependency managers | ${packageManagerLine} |`,
+    `| Services (runtime) | ${servicesLine} |`,
+    `| Fixtures | ${fixturesLine} |`,
+    `| Dependency managers (both scopes) | ${packageManagerLine} |`,
     `| Last 7 snapshots pass rate | ${passRate7d} |`,
     `| Manager reliability (7d) | ${managerTrend7dLine} |`,
     "",

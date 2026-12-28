@@ -6,6 +6,8 @@ import { __dirname } from "./common.mjs";
 const checks = [
   "check-inventory.mjs",
   "check-frontmatter.mjs",
+  "catalog.mjs",
+  "eval-prompts.mjs",
   "check-parity.mjs",
   "check-links.mjs",
 ];

@@ -10,7 +10,6 @@ interface RegisterInput {
   name: string
   email: string
   password: string
-  role?: UserRole
 }
 
 interface LoginInput {
@@ -41,7 +40,7 @@ export class AuthService {
       name: input.name,
       email: input.email,
       passwordHash,
-      role: input.role ?? 'user',
+      role: 'user',
     })
 
     return {

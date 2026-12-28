@@ -28,6 +28,8 @@ function parseBooleanOrUndefined(value) {
 }
 
 function resolveBranch() {
+  if (process.env.GITHUB_BASE_REF) return process.env.GITHUB_BASE_REF;
+
   if (process.env.GITHUB_HEAD_REF) {
     return process.env.GITHUB_HEAD_REF;
   }

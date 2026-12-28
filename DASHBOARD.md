@@ -1,27 +1,21 @@
 # 📊 AI Software Factory — Metrics Dashboard
 
-> Status em tempo real dos 23 agents consolidados, governança e qualidade
+Painel estático. A seção automática preserva o snapshot datado do repositório. A política histórica não comprova uma auditoria atual. Consulte as [medições locais](BENCHMARKS.md) e [riscos](RISK_REGISTER.md).
 
----
-
-## 🏆 Scorecard do Projeto
-
-| Dimensão | Status | Score |
-|----------|--------|-------|
-| **Consolidação de Agents** | ✅ Completa | 23/53 (57% redução) |
-| **Integração Copilot Chat** | ✅ Completa | 23 prompts |
-| **Validação de Prompts** | ✅ 100% | 23/23 (pattern-based ✨) |
-| **Checklists Produção** | ✅ Completo | 7 (7 YAML) |
-| **Encoding UTF-8** | ✅ Limpo | 0 erros |
-| **Documentação** | ✅ Completa | README + CONTRIBUTING + AGENTS |
-| **Governança Executável** | ✅ Ativa | Inventory + Parity + Links + Quality |
-
----
+| Sinal | Evidência até H1.4 |
+|---|---|
+| Perfis e prompts | 23 pares. 23 testes lexicais aprovados. |
+| Agentes personalizados | 23 definições geradas e 38 testes locais aprovados. [50 nomes mapeados](AGENT_MIGRATION.md). Operação no Copilot sem validação. |
+| API local | Build aprovado e 16 testes aprovados. Armazenamento volátil. |
+| Dependências da API | Zero alertas no recorte de produção. Com desenvolvimento, 18 entradas moderadas. |
+| Auditoria | 22 testes de contrato passaram localmente. `main` sem verificações obrigatórias na consulta. |
+| [Missão local](USAGE.md#missão-local) | 23 prompts aprovados em 23 tentativas. 19 testes de controle e recuperação aprovados. |
+| Custos, satisfação, incidentes e disponibilidade | Sem telemetria operacional. |
 
 <!-- governance-metrics:start -->
 ## Governance KPIs (Auto)
 
-Updated at: 2026-07-28T03:20:03.999Z
+Updated at: 2026-12-28T01:17:16.487Z
 
 | KPI | Value |
 |-----|-------|
@@ -29,10 +23,12 @@ Updated at: 2026-07-28T03:20:03.999Z
 | Prompt inventory | 23 |
 | Checklists (md/yaml) | 7/6 |
 | Parity coverage | 23/23 (100%) |
-| Dependency policy | threshold=critical, policy=PASS, high=0, critical=0, domains=4 |
-| Dependency managers | npm:pass=1,fail=0,skip=1,execErr=0 | pnpm:pass=1,fail=0,skip=0,execErr=0 | yarn:pass=1,fail=0,skip=0,execErr=0 |
+| Dependency policy | threshold=critical, policy=PASS |
+| Services (runtime) | completed=1, skipped=1, errors=0, findings=0 |
+| Fixtures | completed=2, skipped=0, errors=0, findings=0 |
+| Dependency managers (both scopes) | npm:pass=1,fail=0,skip=1,execErr=0 · pnpm:pass=1,fail=0,skip=0,execErr=0 · yarn:pass=1,fail=0,skip=0,execErr=0 |
 | Last 7 snapshots pass rate | 97.96% (48/49) |
-| Manager reliability (7d) | npm:100% | pnpm:100% | yarn:100% |
+| Manager reliability (7d) | npm:100% · pnpm:100% · yarn:100% |
 
 <!-- governance-metrics:end -->
 
@@ -53,7 +49,7 @@ Updated at: 2026-07-28T03:20:03.999Z
 | Frontend Engineer | `agents/frontend.md` | `/frontend` | React, SPA |
 | Mobile Engineer | `agents/mobile.md` | `/mobile` | React Native, Apps |
 | Full-Stack Engineer | `agents/full-stack.md` | `/full-stack` | End-to-end features |
-| API Engineer | `agents/api.md` | `/api` | Design de APIs |
+| API Test Engineer | `agents/api.md` | `/api` | Testes de contrato de APIs |
 | Database Specialist | `agents/database-specialist.md` | `/database-specialist` | Modelagem de dados |
 
 ### Tier 3: Quality (4 agents)
@@ -87,54 +83,6 @@ Updated at: 2026-07-28T03:20:03.999Z
 
 ---
 
-## ✨ Quality Metrics by Agent
-
-| Tier | Agents | Pass Rate | Avg Quality |
-|------|--------|-----------|------------|
-| Strategy | 4 | 100% (4/4) | 67% |
-| Development | 6 | 100% (6/6) | 75% |
-| Quality | 4 | 100% (4/4) | 71% |
-| Infrastructure | 4 | 100% (4/4) | 72% |
-| Data & AI | 3 | 100% (3/3) | 74% |
-| Auxiliary | 2 | 100% (2/2) | 79% |
-| **TOTAL** | **23** | **✅ 100% (23/23)** | **73%** |
-
-> Golden-file testing evaluates prompt compliance with expected patterns. All 23 agents achieve quality baseline.
-|-------|---------|--------------|
-| Database Architect | `agents/database-architect.md` | `/database-architect` |
-| PostgreSQL Specialist | `agents/postgresql.md` | `/postgresql` |
-| SQL Server Specialist | `agents/sql-server.md` | `/sql-server` |
-| MongoDB Specialist | `agents/mongodb.md` | `/mongodb` |
-| Redis Specialist | `agents/redis.md` | `/redis` |
-
-### 📊 Dados e IA (3 agents)
-| Agent | Arquivo | Prompt `/cmd` |
-|-------|---------|--------------|
-| Data Engineer | `agents/data-engineer.md` | `/data-engineer` |
-| ML Engineer | `agents/ml-engineer.md` | `/ml-engineer` |
-| AI Engineer | `agents/ai-engineer.md` | `/ai-engineer` |
-
-### 🔍 Observabilidade (4 agents)
-| Agent | Arquivo | Prompt `/cmd` |
-|-------|---------|--------------|
-| Observability Engineer | `agents/observability-engineer.md` | `/observability-engineer` |
-| Logging Engineer | `agents/logging-engineer.md` | `/logging-engineer` |
-| Monitoring Engineer | `agents/monitoring.md` | `/monitoring` |
-| OpenTelemetry Engineer | `agents/opentelemetry.md` | `/opentelemetry` |
-| Incident Investigator | `agents/incident-investigator.md` | `/incident-investigator` |
-
-### 📝 Governança e Qualidade (6 agents)
-| Agent | Arquivo | Prompt `/cmd` |
-|-------|---------|--------------|
-| Code Reviewer | `agents/code-reviewer.md` | `/code-reviewer` |
-| PR Reviewer | `agents/pr-reviewer.md` | `/pr-reviewer` |
-| Documentation Engineer | `agents/documentation.md` | `/documentation` |
-| Release Manager | `agents/release.md` | `/release` |
-| Technical Writer | `agents/technical-writer.md` | `/technical-writer` |
-| API Architect | `agents/api.md` | `/api` |
-
----
-
 ## ✅ Checklists de Produção
 
 | Checklist | Markdown | YAML | Fases | Uso Recomendado |
@@ -148,119 +96,6 @@ Updated at: 2026-07-28T03:20:03.999Z
 
 ---
 
-## 🚀 Workflows Multi-Agent
+## Evolução do painel
 
-### Workflow 1: Feature Completa (2-3 dias)
-```
-/business-analyst → /solution-architect → /backend + /frontend
-→ /qa-architect → /security → /devops → /documentation
-```
-
-### Workflow 2: Bug Crítico em Produção (2-4 horas)
-```
-/incident-investigator → /bug-investigator → /backend
-→ /devops → /monitoring → /incident-investigator (post-mortem)
-```
-
-### Workflow 3: Microsserviços do Zero (3-5 dias)
-```
-/microservices-architect → /solution-architect → /backend (×N serviços)
-→ /devops → /kubernetes → /monitoring → /observability-engineer
-```
-
-### Workflow 4: AI-Powered Code Review (Autônomo — NOVO)
-```
-/ai-agent-orchestrator → LangGraph workflow:
-  → code_analyzer → security_scanner → approval_gate
-  → (loop até aprovado)
-```
-
-### Workflow 5: Security-First Feature (NOVO)
-```
-/devsecops-engineer (threat model) → /solution-architect
-→ /backend → /devsecops-engineer (SAST/SCA) → /security
-→ /devops (pipeline seguro) → /devsecops-engineer (SBOM)
-```
-
----
-
-## 📈 Métricas de Qualidade
-
-### Cobertura de Seções (por agent)
-- ✅ `## Identidade` — 50/50 agents (100%)
-- ✅ `## Objetivo` — 50/50 agents (100%)
-- ✅ `## Responsabilidades` — 50/50 agents (100%)
-- ✅ `## Criterios de Qualidade` — 50/50 agents (100%)
-- ✅ `## Limitacoes` — 50/50 agents (100%)
-- ✅ `## Proximos Especialistas` — 50/50 agents (100%)
-
-### Encoding
-- ✅ Mojibake emoji corrigido em 11 arquivos
-- ✅ Replacement chars removidos de todos os arquivos
-- ✅ Bell chars removidos de todos os prompts
-- ✅ UTF-8 consistente em todo o repositório
-
-### Integração Copilot Chat
-- ✅ 51 prompt files para invocação direta via `/`
-- ✅ Todos os prompts com YAML frontmatter válido
-- ✅ Placeholder `$input` em todos os prompts
-
-### Governança Automatizada (NOVO)
-- ✅ Pipeline em `.github/workflows/governance-quality.yml`
-- ✅ Suite local em `tools/governance/run-governance.mjs`
-- ✅ Matriz de paridade gerada em `tools/governance/parity-matrix.md`
-- ✅ Baselines versionados em `tools/governance/config/`
-
----
-
-## 🔬 Inovações Avançadas (NOVO)
-
-| Inovação | Arquivo | Tecnologias |
-|----------|---------|-------------|
-| Multi-Agent Autonomous System | `agents/ai-agent-orchestrator.md` | LangGraph, CrewAI, AutoGen |
-| Memória Contextual Persistente | `agents/ai-agent-orchestrator.md` | Mem0, Qdrant, OpenAI Embeddings |
-| RAG sobre Documentação | `agents/ai-agent-orchestrator.md` | LlamaIndex, AutoMerging Retriever |
-| Guardrails de Segurança | `agents/ai-agent-orchestrator.md` | NeMo Guardrails |
-| AI-Powered Threat Modeling | `agents/devsecops-advanced.md` | STRIDE + GPT-4o |
-| SBOM + Supply Chain Security | `agents/devsecops-advanced.md` | Syft, Cosign, Sigstore |
-| SLO Engineering Avançado | `agents/platform-engineer-advanced.md` | Sloth, Pyrra, Error Budgets |
-| Chaos Engineering | `agents/platform-engineer-advanced.md` | Chaos Toolkit, Litmus |
-| Internal Developer Platform | `agents/platform-engineer-advanced.md` | Backstage, ArgoCD ApplicationSets |
-| FinOps Automation | `agents/platform-engineer-advanced.md` | Infracost, Reserved Instances |
-
----
-
-## 🛠️ Stack de Tecnologias Suportadas
-
-### Linguagens de Programação
-`TypeScript` `JavaScript (Node.js)` `Python` `Go` `Java` `Rust` `C#/.NET` `Kotlin` `Swift`
-
-### Frameworks Backend
-`Express` `Fastify` `NestJS` `FastAPI` `Django` `Spring Boot` `Gin` `Axum`
-
-### Frameworks Frontend
-`React` `Next.js` `Vue.js` `Nuxt` `Angular` `Svelte` `SvelteKit` `Remix`
-
-### IA e ML
-`LangChain` `LangGraph` `CrewAI` `AutoGen` `LlamaIndex` `OpenAI` `Anthropic` `Hugging Face`
-`MLflow` `Kubeflow` `Ray` `Triton` `ONNX` `PyTorch` `TensorFlow`
-
-### Infraestrutura
-`Kubernetes` `Helm` `ArgoCD` `Flux` `Terraform` `Pulumi` `AWS CDK` `Bicep`
-`Docker` `Podman` `Buildah` `Kaniko`
-
-### Cloud
-`AWS (ECS, EKS, Lambda, RDS, S3, CloudWatch)` `Azure (AKS, APIM, Key Vault)` `GCP (GKE, Cloud Run)`
-
-### Bancos de Dados
-`PostgreSQL` `MySQL` `MongoDB` `Redis` `Cassandra` `DynamoDB` `Neo4j` `Qdrant` `Weaviate` `Pinecone`
-
-### Observabilidade
-`Prometheus` `Grafana` `Loki` `Tempo` `Jaeger` `OpenTelemetry` `Datadog` `New Relic` `LangSmith`
-
-### Segurança
-`Vault` `Sigstore/Cosign` `Trivy` `Semgrep` `Snyk` `OPA` `Kyverno` `NeMo Guardrails`
-
----
-
-*Última atualização: 2026-07-24 | AI Software Factory v2.0*
+Os [fluxos de desenvolvimento](workflows/development-workflow.md) descrevem papéis. Consulte [arquitetura](ARCHITECTURE.md) para a proposta de acompanhamento de missões e [roadmap](ROADMAP.md) para os critérios do piloto.

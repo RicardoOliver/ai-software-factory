@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-07-28T01:39:41.852Z",
-  "branch": "develop",
-  "defaultThreshold": "high",
+  "generatedAt": "2026-12-28T01:17:16.432Z",
+  "branch": "main",
+  "defaultThreshold": "critical",
   "vulnerabilities": {
     "info": 0,
     "low": 0,
@@ -10,14 +10,54 @@
     "critical": 0,
     "total": 0
   },
+  "services": {
+    "completed": 1,
+    "skipped": 1,
+    "executionErrors": 0,
+    "failedByPolicy": false,
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "fixtures": {
+    "completed": 2,
+    "skipped": 0,
+    "executionErrors": 0,
+    "failedByPolicy": false,
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
   "domains": [
     {
       "domain": "backend-api",
       "path": "backend-api",
+      "kind": "service",
       "packageManager": "npm",
-      "threshold": "high",
+      "threshold": "critical",
       "auditExitCode": 0,
-      "npmExitCode": 0,
+      "skipped": false,
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "executionError": null,
+      "failedByExecution": false,
+      "failedByPolicy": false,
       "auditCommand": "npm",
       "auditArgs": [
         "audit",
@@ -25,26 +65,30 @@
         "--package-lock-only",
         "--json"
       ],
-      "vulnerabilities": {
-        "info": 0,
-        "low": 0,
-        "moderate": 0,
-        "high": 0,
-        "critical": 0,
-        "total": 0
-      },
-      "failedByPolicy": false,
-      "failedByExecution": false,
-      "skipped": false,
-      "stderr": "",
-      "executionError": null
+      "npmExitCode": 0
     },
     {
       "domain": "workspace-root",
       "path": ".",
+      "kind": "service",
       "packageManager": "npm",
       "threshold": "high",
+      "auditExitCode": null,
+      "skipped": true,
+      "vulnerabilities": null,
+      "executionError": null,
+      "failedByExecution": false,
+      "failedByPolicy": false,
+      "skipReason": "optional domain without package-lock.json"
+    },
+    {
+      "domain": "fixture-pnpm-audit",
+      "path": "tools/governance/fixtures/pnpm-audit",
+      "kind": "fixture",
+      "packageManager": "pnpm",
+      "threshold": "critical",
       "auditExitCode": 0,
+      "skipped": false,
       "vulnerabilities": {
         "info": 0,
         "low": 0,
@@ -53,26 +97,24 @@
         "critical": 0,
         "total": 0
       },
-      "failedByPolicy": false,
+      "executionError": null,
       "failedByExecution": false,
-      "skipped": true,
-      "skipReason": "optional domain without package-lock.json",
-      "stderr": "",
-      "executionError": null
-    },
-    {
-      "domain": "fixture-pnpm-audit",
-      "path": "tools/governance/fixtures/pnpm-audit",
-      "packageManager": "pnpm",
-      "threshold": "critical",
-      "auditExitCode": 0,
-      "npmExitCode": null,
+      "failedByPolicy": false,
       "auditCommand": "pnpm",
       "auditArgs": [
         "audit",
         "--prod",
         "--json"
-      ],
+      ]
+    },
+    {
+      "domain": "fixture-yarn-audit",
+      "path": "tools/governance/fixtures/yarn-audit",
+      "kind": "fixture",
+      "packageManager": "yarn",
+      "threshold": "critical",
+      "auditExitCode": 0,
+      "skipped": false,
       "vulnerabilities": {
         "info": 0,
         "low": 0,
@@ -81,39 +123,16 @@
         "critical": 0,
         "total": 0
       },
-      "failedByPolicy": false,
+      "executionError": null,
       "failedByExecution": false,
-      "skipped": false,
-      "stderr": "(node:4476) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n(Use `node --trace-deprecation ...` to show where the warning was created)",
-      "executionError": null
-    },
-    {
-      "domain": "fixture-yarn-audit",
-      "path": "tools/governance/fixtures/yarn-audit",
-      "packageManager": "yarn",
-      "threshold": "critical",
-      "auditExitCode": 0,
-      "npmExitCode": null,
+      "failedByPolicy": false,
       "auditCommand": "yarn",
       "auditArgs": [
         "audit",
         "--groups",
         "dependencies",
         "--json"
-      ],
-      "vulnerabilities": {
-        "info": 0,
-        "low": 0,
-        "moderate": 0,
-        "high": 0,
-        "critical": 0,
-        "total": 0
-      },
-      "failedByPolicy": false,
-      "failedByExecution": false,
-      "skipped": false,
-      "stderr": "{\"type\":\"warning\",\"data\":\"..\\\\..\\\\..\\\\..\\\\..\\\\package.json: No license field\"}",
-      "executionError": null
+      ]
     }
   ],
   "packageManagers": [
@@ -169,34 +188,50 @@
   "packageManagerGateInputs": {
     "source": {
       "policyFile": "tools/governance/config/package-manager-gates.json",
-      "branch": "develop",
+      "branch": "main",
       "gateModeFrom": "branch",
       "promoteAfterFrom": "branch"
     },
-    "gateMode": "observe",
-    "promoteAfterConsecutivePasses": 4,
-    "minExecutedByManager": {},
-    "maxExecErrorsByManager": {},
-    "maxDropByManager": {
-      "npm": 4,
-      "pnpm": 4,
-      "yarn": 4
+    "gateMode": "enforce",
+    "promoteAfterConsecutivePasses": 1,
+    "minExecutedByManager": {
+      "npm": 1,
+      "pnpm": 1,
+      "yarn": 1
     },
-    "minTrendRunsByManager": {
+    "maxExecErrorsByManager": {
+      "npm": 0,
+      "pnpm": 0,
+      "yarn": 0
+    },
+    "maxDropByManager": {
       "npm": 2,
       "pnpm": 2,
       "yarn": 2
+    },
+    "minTrendRunsByManager": {
+      "npm": 5,
+      "pnpm": 5,
+      "yarn": 5
     }
   },
-  "packageManagerGateMode": "observe",
-  "gatesEnforced": false,
+  "packageManagerGateMode": "enforce",
+  "gatesEnforced": true,
   "packageManagerGates": {
     "config": {
-      "minExecutedByManager": {},
-      "maxExecErrorsByManager": {},
+      "minExecutedByManager": {
+        "npm": 1,
+        "pnpm": 1,
+        "yarn": 1
+      },
+      "maxExecErrorsByManager": {
+        "npm": 0,
+        "pnpm": 0,
+        "yarn": 0
+      },
       "source": {
         "policyFile": "tools/governance/config/package-manager-gates.json",
-        "branch": "develop",
+        "branch": "main",
         "gateModeFrom": "branch",
         "promoteAfterFrom": "branch"
       }
@@ -207,18 +242,18 @@
   "packageManagerTrendGates": {
     "config": {
       "maxDropByManager": {
-        "npm": 4,
-        "pnpm": 4,
-        "yarn": 4
-      },
-      "minTrendRunsByManager": {
         "npm": 2,
         "pnpm": 2,
         "yarn": 2
       },
+      "minTrendRunsByManager": {
+        "npm": 5,
+        "pnpm": 5,
+        "yarn": 5
+      },
       "source": {
         "policyFile": "tools/governance/config/package-manager-gates.json",
-        "branch": "develop",
+        "branch": "main",
         "gateModeFrom": "branch",
         "promoteAfterFrom": "branch"
       }
@@ -232,9 +267,9 @@
         "drop": 0,
         "runs7": 39,
         "runs30": 39,
-        "minRuns": 2,
+        "minRuns": 5,
         "gateApplied": true,
-        "maxDrop": 4,
+        "maxDrop": 2,
         "gateStatus": "PASS",
         "reason": null
       },
@@ -246,9 +281,9 @@
         "drop": 0,
         "runs7": 39,
         "runs30": 39,
-        "minRuns": 2,
+        "minRuns": 5,
         "gateApplied": true,
-        "maxDrop": 4,
+        "maxDrop": 2,
         "gateStatus": "PASS",
         "reason": null
       },
@@ -260,9 +295,9 @@
         "drop": 0,
         "runs7": 39,
         "runs30": 39,
-        "minRuns": 2,
+        "minRuns": 5,
         "gateApplied": true,
-        "maxDrop": 4,
+        "maxDrop": 2,
         "gateStatus": "PASS",
         "reason": null
       }
@@ -271,14 +306,14 @@
     "failed": false
   },
   "gatePromotion": {
-    "branch": "develop",
-    "gateMode": "observe",
-    "promoteAfterConsecutivePasses": 4,
-    "historicalConsecutiveObservePasses": 4,
-    "projectedConsecutiveObservePasses": 5,
-    "eligibleForEnforcePromotion": true,
-    "recommendation": "promote-to-enforce",
-    "reason": "streak reached 5/4"
+    "branch": "main",
+    "gateMode": "enforce",
+    "promoteAfterConsecutivePasses": 1,
+    "historicalConsecutiveObservePasses": 0,
+    "projectedConsecutiveObservePasses": 0,
+    "eligibleForEnforcePromotion": false,
+    "recommendation": "not-applicable",
+    "reason": "branch already in enforce mode"
   },
   "failedByExecution": false,
   "failedByPolicy": false,

@@ -1,7 +1,6 @@
-import bcrypt from 'bcryptjs'
 import cors from 'cors'
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import pinoHttp from 'pino-http'
 import swaggerUi from 'swagger-ui-express'
@@ -18,17 +17,8 @@ import { createAuthRoutes } from './routes/auth.routes'
 import { createUsersRoutes } from './routes/users.routes'
 import { AuthService } from './services/auth.service'
 
-export const createApp = () => {
+export const createApp = (userRepository = new UserRepository()) => {
   const app = express()
-
-  const userRepository = new UserRepository()
-
-  userRepository.create({
-    name: 'Admin',
-    email: 'admin@example.com',
-    passwordHash: bcrypt.hashSync('Admin@1234', 10),
-    role: 'admin',
-  })
 
   const authService = new AuthService(userRepository)
   const authController = new AuthController(authService)
@@ -80,7 +70,7 @@ export const createApp = () => {
 
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
   app.use('/api/v1/auth', createAuthRoutes(authController))
-  app.use('/api/v1/usuarios', createUsersRoutes(usersController))
+  app.use('/api/v1/usuarios', createUsersRoutes(usersController, userRepository))
 
   app.use(notFound)
   app.use(errorHandler)

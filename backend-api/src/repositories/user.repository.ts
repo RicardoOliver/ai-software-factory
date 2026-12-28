@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { User, UserRole } from '../domain/user'
 
 export interface CreateUserInput {
@@ -9,11 +11,10 @@ export interface CreateUserInput {
 
 export class UserRepository {
   private users: User[] = []
-  private sequence = 1
 
   create(input: CreateUserInput): User {
     const user: User = {
-      id: String(this.sequence++),
+      id: randomUUID(),
       name: input.name,
       email: input.email,
       passwordHash: input.passwordHash,

@@ -12,11 +12,11 @@ Garantir consistencia estrutural entre catalogos de agentes, prompts, checklists
 
 2. Frontmatter Checker
 - Arquivo: `tools/governance/check-frontmatter.mjs`
-- Funcao: validar frontmatter em prompts e templates de agents
+- Funcao: validar metadados de prompts e agentes personalizados
 
 3. Parity Checker
 - Arquivo: `tools/governance/check-parity.mjs`
-- Funcao: verificar paridade agent -> prompt com excecoes em allowlist
+- Funcao: verificar perfis, agentes e prompts. O catálogo exige cobertura integral.
 
 4. Links Checker
 - Arquivo: `tools/governance/check-links.mjs`
@@ -24,7 +24,7 @@ Garantir consistencia estrutural entre catalogos de agentes, prompts, checklists
 
 5. Governance Runner
 - Arquivo: `tools/governance/run-governance.mjs`
-- Funcao: orquestrar todos os checks com fail fast
+- Funcao: executar todos os checks e falhar se algum reprovar. Inclui `catalog.mjs` e `eval-prompts.mjs`.
 
 6. CI Gate
 - Arquivo: `.github/workflows/governance-quality.yml`

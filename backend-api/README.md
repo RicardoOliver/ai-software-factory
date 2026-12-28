@@ -14,22 +14,18 @@ API REST em Node.js + Express + TypeScript com:
 ### 1. Instalar dependências
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Configurar ambiente
 
-Copie o arquivo de exemplo e configure as variáveis:
+A API lê o ambiente do processo. Copiar `.env.example` sozinho não carrega variáveis. Para desenvolvimento e testes locais, gere uma chave temporária na mesma sessão Bash antes de executar os comandos abaixo.
 
 ```bash
-cp .env.example .env
+export JWT_SECRET="$(openssl rand -base64 32)"
 ```
 
-**Variáveis críticas** (require configuração):
-
-- `JWT_SECRET` — **OBRIGATÓRIO em produção**. Gere com: `openssl rand -base64 32`
-  - ⚠️ Se não configurar, a aplicação não vai iniciar
-  - Nunca use fallback em produção (segurança crítica)
+Em ambiente compartilhado, injete uma chave própria pelo gerenciador de segredos. Nunca reutilize valores de exemplo. A chave é obrigatória em todos os ambientes.
 
 **Variáveis opcionais**:
 
@@ -50,6 +46,12 @@ npm run dev
 
 Abra: **http://localhost:3000/docs** (Swagger UI com OpenAPI)
 
+### Contrato OpenAPI
+
+A interface Swagger usa `src/docs/openapi.json`, incluído no build pelo TypeScript. Atualize o contrato e `tests/openapi.spec.ts` junto com as rotas. A aplicação não precisa dos fontes TypeScript para servir a documentação.
+
+Para separar a árvore de produção da árvore completa, execute `npm audit --omit=dev --package-lock-only` e `npm audit --include=dev --package-lock-only`. A segunda inclui a primeira, portanto não some os resultados.
+
 ## Endpoints
 
 - `GET /health`
@@ -62,7 +64,7 @@ Abra: **http://localhost:3000/docs** (Swagger UI com OpenAPI)
 
 ```bash
 npm test
-npm run test:coverage
+npm test -- --coverage --coverageDirectory=dist/coverage
 ```
 
 ## 🔐 Segurança
@@ -87,7 +89,8 @@ Algumas variáveis **não possuem fallback** e **exigem configuração explícit
 - [ ] Senhas não logadas (Pino configura isso automaticamente)
 - [ ] Testes de segurança rodados (`npm test`)
 
-## Usuario admin seed
+## Contrato de identidade
 
-- Email: `admin@example.com`
-- Senha: `Admin@1234`
+O cadastro público recebe somente `name`, `email` e `password`. Qualquer campo extra, inclusive `role`, retorna 400. O serviço atribui `user`. O ID é uma string UUID opaca. A autenticação exige JWT HS256 válido com expiração e conta correspondente no repositório atual. Sessão inválida retorna 401 e usuário comum em rota administrativa recebe 403.
+
+A instância inicia vazia. A única conta administrativa dos testes é uma fixture injetada em `createApp`. Não existe provisionamento administrativo para a aplicação em execução. Reiniciar apaga usuários e invalida as sessões. Não implante este exemplo em produção. Ao migrar, descarte sessões e chaves antigas, remova `role` dos clientes e trate o ID como string.

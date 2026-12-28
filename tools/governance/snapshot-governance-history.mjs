@@ -325,6 +325,8 @@ function parsePercent(value, fallback) {
 }
 
 function resolveBranch() {
+  if (process.env.GITHUB_BASE_REF) return process.env.GITHUB_BASE_REF;
+
   if (process.env.GITHUB_HEAD_REF) {
     return process.env.GITHUB_HEAD_REF;
   }
@@ -473,7 +475,7 @@ function evaluateCapacityThresholds(usage, maxBytes, thresholds) {
 
 function main() {
   const governancePath = path.join(repoRoot, "tools", "governance", "latest-report.json");
-  const dependencyPath = path.join(repoRoot, "tools", "governance", "latest-dependency-report.json");
+  const dependencyPath = process.env.GOVERNANCE_PM_REPORT_PATH || path.join(repoRoot, "tools", "governance", "latest-dependency-report.json");
 
   const gov = readIfExists(governancePath);
   if (!gov) {
@@ -536,7 +538,9 @@ function main() {
     dependencyGatePromotionEligible: dep ? Boolean(dep.gatePromotion?.eligibleForEnforcePromotion) : null,
     dependencyConsecutiveObservePasses: dep?.gatePromotion?.projectedConsecutiveObservePasses ?? null,
     dependencyPromoteAfterConsecutivePasses: dep?.gatePromotion?.promoteAfterConsecutivePasses ?? null,
-    dependencyThreshold: dep?.threshold || null,
+    dependencyThreshold: dep?.defaultThreshold ?? dep?.threshold ?? null,
+    dependencyServices: dep?.services ?? null,
+    dependencyFixtures: dep?.fixtures ?? null,
     dependencyVulnerabilities: dep?.vulnerabilities || null,
     dependencyPackageManagers: dep?.packageManagers || [],
   };
