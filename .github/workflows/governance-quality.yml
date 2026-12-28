@@ -7,6 +7,30 @@ on:
     branches: [main]
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - name: Audit backend including development tools
+        run: npm audit --include=dev --package-lock-only --audit-level=critical
+      - run: npm run build
+      - name: Test API with an ephemeral signing key
+        run: |
+          export JWT_SECRET="$(openssl rand -base64 32)"
+          npm test -- --runInBand
+
   governance:
     runs-on: ubuntu-latest
     steps:
@@ -21,8 +45,17 @@ jobs:
       - name: Setup package managers for multi-domain audit
         run: npm install -g pnpm@10.10.0 yarn@1.22.19
 
-      - name: Run governance checks
+      - name: Test agent catalog and migration
+        run: node --test tools/governance/tests-agent-catalog.mjs
+
+      - name: Test local mission controls
+        run: node --test tools/mission/tests.mjs
+
+      - name: Run governance checks and all prompt evaluations
         run: node tools/governance/run-governance.mjs
+
+      - name: Validate audit contracts offline
+        run: node --test tools/governance/tests-audit-contract.mjs
 
       - name: Run dependency audit baseline
         env:
@@ -92,9 +125,6 @@ jobs:
       - name: Validate export HTTP integration
         run: node tools/governance/tests-export-http-integration.mjs
 
-      - name: Evaluate prompt quality (golden-file tests)
-        run: node tools/governance/eval-prompts.mjs backend,frontend,solution-architect,qa-architect,devops
-
       - name: Export governance history (optional)
         if: env.GOVERNANCE_HISTORY_ENDPOINT != ''
         env:
@@ -112,7 +142,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node tools/governance/build-pr-comment.mjs
 
-      - name: Publish PR governance comment
+      - name: Summarize governance and publish PR comment when permitted
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         with:
@@ -120,26 +150,34 @@ jobs:
             const fs = require('fs');
             const marker = '<!-- governance-quality-report -->';
             const body = fs.readFileSync('tools/governance/latest-pr-comment.md', 'utf8');
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const existing = comments.find((c) => c.body && c.body.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
+            await core.summary.addRaw(body).write();
+            try {
+              const { data: comments } = await github.rest.issues.listComments({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                body,
               });
+              const existing = comments.find((c) => c.body && c.body.includes(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  body,
+                });
+              }
+            } catch (error) {
+              if (error.status !== 403 || !error.message.includes('Resource not accessible by integration')) {
+                throw error;
+              }
+              core.warning('GitHub denied PR comment access. See the governance report in the job summary.');
             }
 
       - name: Upload governance artifacts

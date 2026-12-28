@@ -17,6 +17,14 @@ describe('AuthService', () => {
     expect(result.user.role).toBe('user')
   })
 
+  it('atribui somente user mesmo se a entrada interna contiver um perfil', async () => {
+    const repository = new UserRepository()
+    const input = { name: 'Ana', email: 'ana@example.com', password: 'Senha@123', role: 'admin' }
+    const result = await new AuthService(repository).register(input)
+    expect(result.user.role).toBe('user')
+    expect(repository.findById(result.user.id)?.role).toBe('user')
+  })
+
   it('deve impedir cadastro duplicado por e-mail', async () => {
     const repository = new UserRepository()
     const service = new AuthService(repository)

@@ -9,6 +9,7 @@ function toName(filePath, suffix) {
 function main() {
   const agentsDir = path.join(repoRoot, "agents");
   const promptsDir = path.join(repoRoot, ".github", "prompts");
+  const customDir = path.join(repoRoot, ".github", "agents");
   const allowlistPath = path.join(repoRoot, "tools", "governance", "config", "parity-allowlist.json");
 
   const allowlist = readJson(allowlistPath);
@@ -19,6 +20,13 @@ function main() {
 
   const agentNames = new Set(agentFiles.map((file) => toName(file, ".md")));
   const promptNames = new Set(promptFiles.map((file) => toName(file, ".prompt.md")));
+
+  const customNames = new Set(
+    walkFiles(customDir, (file) => file.endsWith(".agent.md")).map((file) => toName(file, ".agent.md")),
+  );
+  const mismatches = [...new Set([...agentNames, ...customNames])]
+    .filter((id) => !agentNames.has(id) || !customNames.has(id));
+  if (mismatches.length) throw new Error(`Custom agent mismatch: ${mismatches.join(", ")}`);
 
   const missingPrompts = [];
   for (const agent of agentNames) {
@@ -62,10 +70,8 @@ function main() {
   const lines = [
     "# Parity Matrix",
     "",
-    `Generated on: ${new Date().toISOString()}`,
-    "",
-    "| Agent | Prompt | Status |",
-    "|-------|--------|--------|",
+    "| Profile | Custom agent | Prompt | Status |",
+    "|---------|--------------|--------|--------|",
   ];
 
   const sortedAgents = [...agentNames].sort();
@@ -74,7 +80,7 @@ function main() {
     const isExempt = exemptSet.has(agent);
     const prompt = hasPrompt ? `${agent}.prompt.md` : "-";
     const status = hasPrompt ? "OK" : isExempt ? "EXEMPT" : "MISSING";
-    lines.push(`| ${agent}.md | ${prompt} | ${status} |`);
+    lines.push(`| ${agent}.md | ${agent}.agent.md | ${prompt} | ${status} |`);
   }
 
   fs.writeFileSync(matrixPath, `${lines.join("\n")}\n`, "utf8");

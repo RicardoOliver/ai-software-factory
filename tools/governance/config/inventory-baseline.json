@@ -1,7 +1,7 @@
 {
   "agents": 23,
   "prompts": 23,
-  "githubAgents": 50,
+  "githubAgents": 23,
   "checklistsMarkdown": 7,
   "checklistsYaml": 6,
   "skills": 6,

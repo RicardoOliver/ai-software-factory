@@ -8,7 +8,10 @@ Usage guide (technical and non-technical): `tools/governance/GUIA-USO-GOVERNANCA
 
 - `check-inventory.mjs`: validates the baseline inventory against the repository state.
 - `check-frontmatter.mjs`: validates required frontmatter fields in prompt and agent files.
-- `check-parity.mjs`: validates parity between `agents/*.md` and `.github/prompts/*.prompt.md` with allowlisted exceptions.
+- `check-parity.mjs`: validates the names of profiles, custom agents and prompts. The catalog requires a complete set even for legacy parity exceptions.
+- `catalog.mjs`: verifies canonical sections, migration, lexical case coverage and exact generated artifacts. Use `--write` only to regenerate after reviewing source edits. See [registry](../../AGENT_REGISTRY.md).
+- `eval-prompts.mjs`: checks every prompt against the lexical baseline. Missing, empty or invalid suites are errors.
+- `tests-agent-catalog.mjs`: offline tests for generation, routing, migration, permissions and rejection of malformed profiles.
 - `check-links.mjs`: validates internal Markdown links across strategic documentation.
 - `check-decisions-capacity.mjs`: evaluates decision-log retention capacity and optionally fails on critical usage.
 - `run-governance.mjs`: orchestrates all checks.
@@ -63,6 +66,16 @@ Schema highlights:
 - `domains.<name>.packageManager`: package manager metadata (`npm`, `pnpm`, `yarn`)
 - `domains.fixture-pnpm-audit` and `domains.fixture-yarn-audit`: controlled fixtures for continuous multi-manager audit coverage
 
+### Audit evidence (H1.2)
+
+Run `node --test tools/governance/tests-audit-contract.mjs` for the offline CLI and parser tests. Run `node tools/governance/run-dependency-audit.mjs` separately with registry access for the real evidence. PRs use the destination branch. Lockfile absence skips only an explicitly optional domain. Commands time out after 60 seconds.
+
+The contract accepts npm and pnpm summary metadata and Yarn Classic 1 JSON events with one audit summary. Other formats, process errors and inconsistent counts fail closed. A nonzero exit with validated findings is evaluated against the domain threshold. Execution errors block even in observe mode. Observe only relaxes manager and trend gates. A severity failure also prevents promotion.
+
+Use `kind: "fixture"` for synthetic domains. The default is `service`. In `latest-dependency-report.json`, `services` and `fixtures` contain separate completion, skip, error and finding counts. Top-level `vulnerabilities` now covers services only. Unknown counts are `null`. At least one service must complete. Manager health spans both scopes. All executed domains remain subject to severity and execution checks.
+
+Branch and retention policy tests use controlled results in `fixtures/audit-policy.mjs`, restricted to their temporary report paths. Both workflows run real audits independently. Never substitute a policy fixture for a release check. The separate backend job also runs `npm audit --include=dev --package-lock-only --audit-level=critical` to surface development-tool findings.
+
 ## CI integration
 
 Workflow: `.github/workflows/governance-quality.yml`
@@ -75,7 +88,7 @@ The CI pipeline executes:
 2. Dependency audit with branch baseline policy
 3. Governance history snapshot generation
 4. Dashboard KPI sync verification
-5. PR comment publication with governance and dependency status
+5. The Actions job summary contains the governance and dependency report. The workflow also updates the PR comment when permitted. If GitHub denies the integration access to comments, the workflow logs a warning and preserves the summary and artifact. Other errors still fail the job.
 
 Dependency observability:
 - `latest-dependency-report.json` now includes `packageManagers` summary with pass/fail/skip/execution-error counts and vulnerabilities aggregated per manager.

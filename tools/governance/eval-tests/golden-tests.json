@@ -300,7 +300,7 @@
     "description": "Documentation Engineer prompt should define documentation standards"
   },
   "api": {
-    "agentName": "API Engineer",
+    "agentName": "API Test Engineer",
     "promptFile": ".github/prompts/api.prompt.md",
     "input": "Desenhe uma API REST para um sistema de e-commerce. Inclua recursos, métodos HTTP e status codes.",
     "expectedPatterns": [

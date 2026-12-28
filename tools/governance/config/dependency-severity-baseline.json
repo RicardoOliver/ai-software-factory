@@ -22,12 +22,14 @@
       "default": "high"
     },
     "fixture-pnpm-audit": {
+      "kind": "fixture",
       "path": "tools/governance/fixtures/pnpm-audit",
       "packageManager": "pnpm",
       "optional": true,
       "default": "critical"
     },
     "fixture-yarn-audit": {
+      "kind": "fixture",
       "path": "tools/governance/fixtures/yarn-audit",
       "packageManager": "yarn",
       "optional": true,

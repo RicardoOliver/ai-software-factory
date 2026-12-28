@@ -35,11 +35,11 @@ function main() {
   const errors = [];
 
   for (const filePath of promptFiles) {
-    errors.push(...validateFile(filePath, ["mode", "description"]));
+    errors.push(...validateFile(filePath, ["name", "agent", "description", "argument-hint"]));
   }
 
   for (const filePath of agentFiles) {
-    errors.push(...validateFile(filePath, ["name", "description"]));
+    errors.push(...validateFile(filePath, ["name", "description", "tools", "argument-hint"]));
   }
 
   console.log("Frontmatter validation summary");

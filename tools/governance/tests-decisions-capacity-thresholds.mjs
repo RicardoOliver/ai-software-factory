@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { repoRoot } from "./common.mjs";
 
-const auditScript = path.join(repoRoot, "tools", "governance", "run-dependency-audit.mjs");
+const auditScript = path.join(repoRoot, "tools", "governance", "fixtures", "audit-policy.mjs");
 const snapshotScript = path.join(repoRoot, "tools", "governance", "snapshot-governance-history.mjs");
 const policyPath = path.join(repoRoot, "tools", "governance", "config", "decisions-capacity-policy.json");
 const tempHistoryDir = path.join(repoRoot, "tools", "governance", "history", "tmp-threshold-tests");
@@ -15,6 +15,8 @@ const tempDependencyReportPath = path.join(tempHistoryDir, "latest-dependency-re
 function runScript(scriptPath, branch, envOverrides = {}) {
   const env = {
     ...process.env,
+    GITHUB_BASE_REF: "",
+    GITHUB_HEAD_REF: "",
     GITHUB_REF_NAME: branch,
     GOVERNANCE_PM_REPORT_PATH: tempDependencyReportPath,
     GOVERNANCE_HISTORY_PATH: tempHistoryPath,

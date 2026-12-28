@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { repoRoot } from "./common.mjs";
 
-const auditScript = path.join(repoRoot, "tools", "governance", "run-dependency-audit.mjs");
+const auditScript = path.join(repoRoot, "tools", "governance", "fixtures", "audit-policy.mjs");
 const tempReportPath = path.join(
   repoRoot,
   "tools",
@@ -15,6 +15,8 @@ const tempReportPath = path.join(
 function runAudit(branch, envOverrides = {}, options = {}) {
   const env = {
     ...process.env,
+    GITHUB_BASE_REF: "",
+    GITHUB_HEAD_REF: "",
     GITHUB_REF_NAME: branch,
     GOVERNANCE_PM_REPORT_PATH: tempReportPath,
     ...envOverrides,
@@ -35,10 +37,11 @@ function runAudit(branch, envOverrides = {}, options = {}) {
     throw new Error("latest-dependency-report.json not generated");
   }
 
-  return {
-    status: result.status ?? 1,
-    report: JSON.parse(fs.readFileSync(tempReportPath, "utf8")),
-  };
+  const report = JSON.parse(fs.readFileSync(tempReportPath, "utf8"));
+  if (report.failedByExecution) {
+    throw new Error(`Inconclusive dependency audit on ${branch}: ${result.stdout}`);
+  }
+  return { status: result.status ?? 1, report };
 }
 
 function assertEqual(actual, expected, context) {
