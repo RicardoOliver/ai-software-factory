@@ -88,7 +88,7 @@ The CI pipeline executes:
 2. Dependency audit with branch baseline policy
 3. Governance history snapshot generation
 4. Dashboard KPI sync verification
-5. PR comment publication with governance and dependency status
+5. The Actions job summary contains the governance and dependency report. The workflow also updates the PR comment when permitted. If GitHub denies the integration access to comments, the workflow logs a warning and preserves the summary and artifact. Other errors still fail the job.
 
 Dependency observability:
 - `latest-dependency-report.json` now includes `packageManagers` summary with pass/fail/skip/execution-error counts and vulnerabilities aggregated per manager.

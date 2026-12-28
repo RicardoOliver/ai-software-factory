@@ -6,7 +6,7 @@ As janelas orientam investimento. Uma fase depende das evidências de saída, me
 
 ## Caminho crítico do primeiro horizonte
 
-H1.1 e a parte local de H1.2 foram validadas. O GitHub informou `main` sem proteção. Para fechar H1.2 falta validar o workflow remoto e tornar as verificações obrigatórias com autorização administrativa. H1.3 tem catálogo e migração validados localmente. Faltam a reprodução da tarefa no Copilot e a execução remota do CI. H1.4 passou nos testes locais de cancelamento, prazo e retomada da auditoria de prompts. H1.5 é a próxima frente de implementação.
+H1.1 e a parte local de H1.2 foram validadas. O GitHub informou `main` sem proteção. Para fechar H1.2 falta tornar as verificações obrigatórias com autorização administrativa. Os testes de catálogo e migração de H1.3 passaram localmente e no [PR #1](https://github.com/RicardoOliver/ai-software-factory/pull/1). Falta reproduzir a tarefa no Copilot. H1.4 passou nos testes locais de cancelamento, prazo e retomada da auditoria de prompts. H1.5 é a próxima frente de implementação.
 
 | Ordem | Entrega e dependência | Aceite para avançar | Contenção ou recuperação |
 |---|---|---|---|

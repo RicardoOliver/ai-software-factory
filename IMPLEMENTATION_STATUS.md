@@ -1,6 +1,6 @@
 # Vision 2040 • registro de execução
 
-Base `c151800`. Mudanças no workspace, sem publicação. O [roadmap](ROADMAP.md) identifica dependências e critérios. As [medidas](BENCHMARKS.md) incluem comandos e limites.
+Base `c151800`. Atualizações até H1.4 no [PR #1](https://github.com/RicardoOliver/ai-software-factory/pull/1), sem implantação em produção. O [roadmap](ROADMAP.md) identifica dependências e critérios. As [medidas](BENCHMARKS.md) incluem comandos e limites.
 
 ## Etapa A · Auditoria antes da implementação
 
@@ -48,6 +48,10 @@ Os fluxos anteriores descreviam papéis e o catálogo preparava solicitações. 
 - A revisão cobriu a disputa entre cancelamento e resultado, o prazo no instante do registro, a troca do avaliador, a reserva antes da execução e a reutilização de aprovação antiga. [Evidências](BENCHMARKS.md) de 19 testes do coordenador, 38 do catálogo e 22 da auditoria em duas versões do Node. A missão completa aprovou 23 perfis em 23 tentativas.
 - Orquestração passou de 10 para 50 na escala de maturidade. R6 e R8 têm contenção parcial no caso local. O diário depende do host e de acesso confiável. A verificação compartilha o algoritmo do executor. Continuam pendentes o isolamento e o verificador independente de H1.5.
 
+## Verificação remota do PR
+
+Na [primeira execução](https://github.com/RicardoOliver/ai-software-factory/actions/runs/52204254342), o backend e os testes de catálogo, missão, auditoria e governança passaram. A publicação do comentário foi recusada pelo GitHub. O workflow agora inclui o relatório no resumo do job e sinaliza a recusa de acesso da integração como aviso. Os testes continuam obrigatórios para o sucesso do job. As permissões permanecem inalteradas. Consulte o PR para verificar a execução da revisão atual.
+
 ## Pendências e próxima entrega
 
-A consulta de leitura ao GitHub retornou `protected=false` para a main e nenhuma regra exigindo checks. O endpoint administrativo de proteção retornou 403. A configuração remota não foi alterada. H1.2 depende de execução no GitHub e autorização para exigir os checks. Para fechar H1.3, reproduzir a tarefa no Copilot e validar os jobs remotos. H1.4 foi validada localmente. A próxima implementação prevista é H1.5, persistência isolada e verificação independente. Não publicar enquanto os riscos de produção estiverem abertos.
+A consulta de leitura ao GitHub retornou `protected=false` para a main e nenhuma regra exigindo checks. O endpoint administrativo de proteção retornou 403. A configuração remota não foi alterada. H1.2 depende de autorização administrativa para exigir os checks. Para fechar H1.3, reproduzir a tarefa no Copilot. H1.4 teve os testes executados localmente e no GitHub. A próxima implementação prevista é H1.5, persistência isolada e verificação independente. Não implantar em produção enquanto os riscos estiverem abertos.
